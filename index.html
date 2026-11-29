@@ -1,0 +1,1174 @@
+<title>QANAT AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="QANAT AI conçoit automatiquement les réseaux d'eau potable des projets d'aménagement, du plan d'urbanisme au modèle EPANET vérifié.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>/* Concept : une planche de dessin hydraulique de nuit. Fond d'encre, trait d'eau cyan,
+   repères ambrés pour les nœuds et les poteaux d'incendie, cartouches de plan comme fil conducteur.
+   Thème sombre unique, assumé : toutes les couleurs sont définies explicitement. */
+:root {
+  color-scheme: dark;
+  --ink: #050f17;
+  --deep: #08161f;
+  --panel: #0c1c27;
+  --line: #173040;
+  --line-soft: #10232f;
+  --text: #e5edf0;
+  --muted: #89a1ad;
+  --aqua: #5cd3e4;
+  --aqua-dim: #2b8797;
+  --amber: #efb45d;
+  --danger: #ef7d6b;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --gutter: max(clamp(16px, 4vw, 44px), env(safe-area-inset-left, 0px));
+  --gutter-r: max(clamp(16px, 4vw, 44px), env(safe-area-inset-right, 0px));
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  background: var(--ink);
+  color: var(--text);
+  font: 400 1rem/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--ink); }
+::selection { background: var(--aqua); color: var(--ink); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.025em; line-height: 1.04; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.2vw, 3.5rem); max-width: 20ch; }
+h3 { font-size: 1.25rem; letter-spacing: -.01em; line-height: 1.2; }
+p { margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--aqua); color: var(--ink); padding: .5rem 1rem; border-radius: 6px; }
+.skip:focus { left: 16px; }
+
+.w { width: 100%; max-width: 1280px; margin-inline: auto; padding-left: var(--gutter); padding-right: var(--gutter-r); }
+.band { position: relative; padding-block: clamp(5rem, 11vw, 9rem); border-top: 1px solid var(--line-soft); }
+.band > .w > h2 + p, .problem__text p, .demo__head p, .pilot p { color: var(--muted); max-width: 62ch; font-size: 1.075rem; }
+
+.eyebrow, .sheet {
+  font-family: var(--font-mono); font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--aqua);
+}
+.sheet { display: inline-flex; align-items: center; gap: .75rem; margin-bottom: 1.5rem; color: var(--muted); }
+.sheet::before { content: ""; width: 28px; height: 1px; background: var(--aqua); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- Boutons ---------- */
+.btn {
+  --mx: 0px; --my: 0px;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  font: 600 .95rem/1 var(--font-body); text-decoration: none; cursor: pointer;
+  padding: 1rem 1.5rem; border-radius: 999px; border: 1px solid var(--aqua);
+  background: var(--aqua); color: var(--ink);
+  transform: translate(var(--mx), var(--my));
+  transition: transform .35s var(--ease), background .25s, color .25s, box-shadow .35s;
+  position: relative; overflow: hidden; isolation: isolate;
+}
+.btn::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120px circle at var(--px, 50%) var(--py, 50%), rgba(255,255,255,.45), transparent 60%); opacity: 0; transition: opacity .3s; }
+.btn:hover { box-shadow: 0 10px 40px -10px rgba(92, 211, 228, .55); }
+.btn:hover::after { opacity: 1; }
+.btn--ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn--ghost:hover { border-color: var(--aqua); color: var(--aqua); box-shadow: none; }
+.btn--small { padding: .65rem 1.1rem; font-size: .85rem; }
+
+/* ---------- Navigation ---------- */
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; transition: background .4s, border-color .4s, backdrop-filter .4s; border-bottom: 1px solid transparent; }
+.nav.is-scrolled { background: rgba(5, 15, 23, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom-color: var(--line-soft); }
+.nav__in { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--text); }
+.brand__mark { width: 30px; height: 30px; color: var(--aqua); }
+.brand__name { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; font-size: 1.05rem; }
+.brand__ai { font-family: var(--font-mono); font-weight: 500; font-size: .7rem; color: var(--aqua); margin-left: .35rem; padding: .1rem .35rem; border: 1px solid var(--aqua-dim); border-radius: 4px; vertical-align: .15em; }
+.nav__links { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2rem); }
+.nav__links a:not(.btn) { text-decoration: none; color: var(--muted); font-size: .92rem; position: relative; transition: color .25s; }
+.nav__links a:not(.btn)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: var(--aqua); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--ease); }
+.nav__links a:not(.btn):hover, .nav__links a.is-current { color: var(--text); }
+.nav__links a:not(.btn):hover::after, .nav__links a.is-current::after { transform: scaleX(1); }
+.nav__toggle { display: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; cursor: pointer; position: relative; }
+.nav__toggle span:not(.sr) { position: absolute; left: 12px; right: 12px; height: 1.5px; background: var(--text); transition: transform .3s var(--ease), top .3s; }
+.nav__toggle span:nth-child(1) { top: 17px; }
+.nav__toggle span:nth-child(2) { top: 25px; }
+.nav__toggle[aria-expanded="true"] span:nth-child(1) { top: 21px; transform: rotate(45deg); }
+.nav__toggle[aria-expanded="true"] span:nth-child(2) { top: 21px; transform: rotate(-45deg); }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; min-height: clamp(640px, 92vh, 900px); display: flex; align-items: flex-end; overflow: hidden; margin-top: -68px; padding-top: 68px; }
+.hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero__scrim { position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5,15,23,.95) 0%, rgba(5,15,23,.75) 40%, rgba(5,15,23,0) 64%),
+    linear-gradient(0deg, var(--ink) 0%, rgba(5,15,23,0) 28%),
+    radial-gradient(900px 500px at 80% 30%, rgba(92,211,228,.08), transparent 70%); }
+.hero__in { position: relative; padding-block: 8rem clamp(4rem, 9vw, 7rem); }
+.hero__title { font-size: clamp(2.45rem, 5.9vw, 5.5rem); font-weight: 800; letter-spacing: -.045em; line-height: .97; margin: 1.25rem 0 1.75rem; max-width: 18ch; }
+.hero__title .line { display: block; overflow: hidden; padding-bottom: .06em; }
+.hero__title .line > span { display: inline-block; }
+.hero__accent { color: transparent; -webkit-text-stroke: 1.5px var(--aqua); background: linear-gradient(90deg, var(--aqua), var(--aqua)) no-repeat 0 0 / 0% 100%; -webkit-background-clip: text; background-clip: text; animation: fill 1.4s 1.6s var(--ease) forwards; }
+@keyframes fill { to { background-size: 100% 100%; } }
+.hero__lede { max-width: 54ch; color: #b9cad2; font-size: clamp(1rem, 1.3vw, 1.15rem); }
+.hero__cta { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: 2.25rem; }
+.reveal-load { animation: rise 1s var(--d, 0s) var(--ease) both; }
+.hero__title .reveal-load { animation-name: lineUp; animation-duration: 1.1s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes lineUp { from { transform: translateY(105%); } to { transform: none; } }
+.hero__scroll { position: absolute; left: 50%; bottom: 1.5rem; width: 1px; height: 46px; background: var(--line); overflow: hidden; }
+.hero__scroll span { position: absolute; left: 0; width: 1px; height: 14px; background: var(--aqua); animation: drip 2.2s infinite var(--ease); }
+@keyframes drip { from { top: -14px; } to { top: 46px; } }
+
+.cartouche {
+  position: absolute; right: var(--gutter-r); top: 96px; width: min(330px, 40vw);
+  border: 1px solid var(--line); background: rgba(8, 22, 31, .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono); font-size: .72rem; color: var(--muted);
+}
+.cartouche__head { display: flex; justify-content: space-between; padding: .55rem .8rem; border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .14em; color: var(--aqua); }
+.cartouche__title { padding: .7rem .8rem; border-bottom: 1px solid var(--line); color: var(--text); font-family: var(--font-body); font-weight: 600; font-size: .88rem; }
+.cartouche__grid { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+.cartouche__grid div { padding: .6rem .8rem; border-bottom: 1px solid var(--line); }
+.cartouche__grid div:nth-child(odd) { border-right: 1px solid var(--line); }
+.cartouche__grid dt { text-transform: uppercase; letter-spacing: .08em; font-size: .62rem; }
+.cartouche__grid dd { margin: .2rem 0 0; color: var(--text); font-size: .85rem; }
+.cartouche__foot { padding: .55rem .8rem; font-size: .66rem; }
+.public { display: inline-flex; align-items: center; gap: .45rem; color: var(--amber); }
+.public i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px rgba(239,180,93,.18); animation: pulse 2.4s infinite var(--ease); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(239,180,93,0); } }
+.public--tag { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; padding: .4rem .75rem; border: 1px solid rgba(239,180,93,.35); border-radius: 999px; margin-bottom: 1.25rem; }
+.demo__title { display: grid; justify-items: start; }
+.team__title { max-width: 24ch; }
+
+/* ---------- Apparition au défilement (état visible par défaut, masqué seulement si JS le décide) ---------- */
+.js .reveal.pre { opacity: 0; transform: translateY(28px); }
+.js .reveal { transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: var(--rd, 0s); }
+
+/* ---------- Problème ---------- */
+.problem__grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+.problem__text { display: grid; gap: 1.5rem; min-width: 0; }
+.chain { list-style: none; margin: 0; padding: 0; counter-reset: c; position: relative; }
+.chain::before { content: ""; position: absolute; left: 11px; top: 14px; bottom: 14px; width: 1px; background: linear-gradient(var(--line), var(--danger) 85%); }
+.chain li { counter-increment: c; position: relative; padding: .85rem 0 .85rem 2.75rem; display: grid; gap: .15rem; border-bottom: 1px dashed var(--line-soft); }
+.chain li::before { content: counter(c); position: absolute; left: 0; top: .95rem; width: 23px; height: 23px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink); font: 500 .68rem/21px var(--font-mono); text-align: center; color: var(--muted); }
+.chain__step { font-weight: 600; }
+.chain__risk { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); }
+.contrast { margin-top: clamp(3rem, 7vw, 5rem); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2rem; padding: clamp(1.5rem, 4vw, 2.75rem); border: 1px solid var(--line); background: linear-gradient(120deg, var(--deep), var(--panel)); }
+.contrast > div { display: grid; gap: .35rem; }
+.contrast__label { font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+.contrast__value { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 5.4vw, 4.4rem); letter-spacing: -.04em; line-height: 1; }
+.contrast__old .contrast__value { color: var(--muted); }
+.contrast__old s { text-decoration-color: var(--danger); text-decoration-thickness: 3px; }
+.contrast__new .contrast__value { color: var(--aqua); }
+.contrast__note { color: var(--muted); font-size: .9rem; max-width: 34ch; }
+.contrast__arrow { width: clamp(60px, 9vw, 120px); color: var(--aqua-dim); }
+
+/* ---------- Méthode ---------- */
+.method__title { margin-bottom: clamp(2.5rem, 6vw, 4.5rem); max-width: 22ch; }
+.method__grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.method__stage { position: sticky; top: 96px; }
+.stage { position: relative; aspect-ratio: 1 / 1.02; max-width: 100%; border: 1px solid var(--line); background:
+  linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 40px 40px,
+  linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0 / 40px 40px, var(--deep); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage__caption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border-top: 1px solid var(--line); background: rgba(5,15,23,.85); font-family: var(--font-mono); font-size: .75rem; }
+#stageLabel { color: var(--aqua); text-transform: uppercase; letter-spacing: .1em; }
+#stageHint { color: var(--muted); text-align: right; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { padding: clamp(2rem, 9vh, 5.5rem) 0; border-top: 1px solid var(--line-soft); opacity: .38; transition: opacity .5s var(--ease); display: grid; gap: .8rem; min-width: 0; }
+.step:first-child { padding-top: 0; border-top: 0; }
+.step.is-active { opacity: 1; }
+.step__n { font-family: var(--font-mono); color: var(--aqua); font-size: .8rem; }
+.step h3 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+.step p { color: var(--muted); max-width: 46ch; }
+.lock { display: flex; gap: .65rem; align-items: center; font-family: var(--font-mono); font-size: .8rem; color: var(--amber) !important; }
+.lock__icon { width: 14px; height: 14px; border: 1.5px solid var(--amber); border-radius: 3px; position: relative; flex: none; }
+.lock__icon::before { content: ""; position: absolute; left: 2px; right: 2px; top: -7px; height: 7px; border: 1.5px solid var(--amber); border-bottom: 0; border-radius: 5px 5px 0 0; }
+
+/* ---------- Démo ---------- */
+.demo__head { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem 4rem; align-items: end; margin-bottom: 2.5rem; }
+.demo__head > * { min-width: 0; }
+.demo__body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1.5rem; }
+.map { position: relative; border: 1px solid var(--line); background: var(--deep); min-width: 0; }
+.map__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem; border-bottom: 1px solid var(--line); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg__btn { font: 500 .8rem/1 var(--font-body); color: var(--muted); background: none; border: 0; padding: .55rem .9rem; border-radius: 999px; cursor: pointer; transition: background .25s, color .25s; }
+.seg__btn.is-on { background: var(--aqua); color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-family: var(--font-mono); font-size: .7rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.lg { display: inline-block; width: 22px; background: var(--aqua); border-radius: 2px; }
+.lg--160 { height: 4px; } .lg--110 { height: 2.5px; opacity: .8; } .lg--90 { height: 1.5px; opacity: .65; }
+.lg--pi { width: 10px; height: 10px; border: 2px solid var(--amber); background: none; border-radius: 50%; }
+#demoCanvas { display: block; width: 100%; height: clamp(420px, 62vh, 640px); cursor: crosshair; }
+.map__note { padding: .7rem .9rem; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
+.tip { position: absolute; z-index: 5; pointer-events: none; min-width: 190px; padding: .7rem .8rem; background: rgba(5,15,23,.94); border: 1px solid var(--aqua-dim); border-radius: 8px; font-family: var(--font-mono); font-size: .72rem; color: var(--muted); box-shadow: 0 12px 40px -12px rgba(0,0,0,.8); }
+.tip strong { display: block; color: var(--aqua); font-size: .8rem; margin-bottom: .35rem; }
+.tip div { display: flex; justify-content: space-between; gap: 1rem; }
+.tip b { color: var(--text); font-weight: 500; }
+.kpis { margin: 0; display: grid; grid-template-columns: 1fr; border: 1px solid var(--line); align-content: start; }
+.kpi { padding: 1.05rem 1.1rem; border-bottom: 1px solid var(--line); }
+.kpi:last-child { border-bottom: 0; }
+.kpi dt { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.kpi dd { margin: .25rem 0 0; font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.kpi small { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); font-weight: 400; margin-left: .35rem; letter-spacing: 0; }
+
+/* ---------- Livrables ---------- */
+.deliver__grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+.deliver__grid > * { min-width: 0; }
+.files { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.files li { display: grid; grid-template-columns: 74px 1fr; gap: 1rem; align-items: center; padding: 1rem; border: 1px solid var(--line); background: var(--deep); transition: border-color .3s, transform .4s var(--ease); transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.files li:hover { border-color: var(--aqua-dim); }
+.ext { font-family: var(--font-mono); font-size: .9rem; color: var(--aqua); border: 1px solid var(--aqua-dim); border-radius: 6px; text-align: center; padding: .55rem 0; }
+.files strong { display: block; }
+.files span:not(.ext) { color: var(--muted); font-size: .9rem; }
+.code { margin: 0; border: 1px solid var(--line); background: #040c12; overflow: hidden; }
+.code figcaption { display: flex; justify-content: space-between; padding: .7rem 1rem; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
+.code figcaption span:first-child { color: var(--aqua); }
+.code pre { margin: 0; padding: 1.1rem 1.2rem; font: .78rem/1.7 var(--font-mono); color: #a9bdc6; overflow-x: auto; min-height: 360px; white-space: pre; }
+.code .sec { color: var(--amber); }
+.code .cm { color: #4f6976; }
+.code .id { color: var(--aqua); }
+.caret { display: inline-block; width: .55em; height: 1em; background: var(--aqua); vertical-align: -2px; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- Différence ---------- */
+.diff h2 { max-width: 24ch; }
+.table-wrap { overflow-x: auto; margin-top: 3rem; border: 1px solid var(--line); }
+.compare { width: 100%; border-collapse: collapse; min-width: 620px; font-size: .95rem; }
+.compare th, .compare td { text-align: left; padding: 1.1rem 1.25rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.compare thead th { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--deep); }
+.compare thead th:last-child { color: var(--aqua); }
+.compare tbody th { font-family: var(--font-display); font-weight: 600; width: 18%; }
+.compare td:nth-child(2) { color: var(--muted); }
+.compare td:nth-child(3) { color: var(--text); background: linear-gradient(90deg, rgba(92,211,228,.06), transparent); }
+.compare tr:last-child th, .compare tr:last-child td { border-bottom: 0; }
+.pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 3rem; border-top: 1px solid var(--line); }
+.pillar { padding: 2rem 2rem 0 0; display: grid; gap: .75rem; align-content: start; }
+.pillar + .pillar { padding-left: 2rem; border-left: 1px solid var(--line); }
+.pillar__k { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--aqua); }
+.pillar p { color: var(--muted); }
+
+/* ---------- Marché ---------- */
+.market { background: radial-gradient(1000px 500px at 15% 0%, rgba(92,211,228,.07), transparent 70%), var(--ink); }
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 3.5rem; border-top: 1px solid var(--line); }
+.figure { padding: 2rem 1.5rem 0 0; display: grid; gap: .3rem; align-content: start; min-width: 0; }
+.figure + .figure { padding-left: 1.5rem; border-left: 1px solid var(--line); }
+.figure__v { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 4vw, 3.4rem); letter-spacing: -.04em; line-height: 1; white-space: nowrap; }
+.figure__u { font-family: var(--font-mono); font-size: .78rem; color: var(--aqua); text-transform: uppercase; letter-spacing: .1em; }
+.figure p { color: var(--muted); font-size: .92rem; margin-top: .5rem; max-width: 26ch; }
+.sources { margin-top: 3rem; font-family: var(--font-mono); font-size: .72rem; color: #5f7884; max-width: 90ch; }
+
+/* ---------- Feuille de route ---------- */
+.road__line { list-style: none; margin: 3.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); position: relative; }
+.road__line::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 1px; background: linear-gradient(90deg, var(--aqua), var(--line) 70%); }
+.road__line li { position: relative; padding: 2.75rem 2rem 0 0; display: grid; gap: .6rem; align-content: start; }
+.road__line li::before { content: ""; position: absolute; left: 0; top: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); border: 2px solid var(--aqua); box-shadow: 0 0 0 6px rgba(92,211,228,.08); }
+.road__line li:first-child::before { background: var(--aqua); }
+.road__year { font-family: var(--font-mono); color: var(--aqua); font-size: .85rem; }
+.road__line p { color: var(--muted); max-width: 34ch; }
+
+/* ---------- Équipe ---------- */
+.people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 3.5rem; }
+.person { padding: 1.75rem; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel), var(--deep) 60%); display: grid; gap: .6rem; align-content: start; transition: border-color .3s, transform .4s var(--ease); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.person:hover { border-color: var(--aqua-dim); }
+.person__mono { width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid var(--aqua-dim); border-radius: 50%; font-family: var(--font-display); font-weight: 700; color: var(--aqua); margin-bottom: .75rem; }
+.person__role { font-family: var(--font-mono); font-size: .75rem; color: var(--amber); }
+.person p:last-child { color: var(--muted); font-size: .94rem; }
+
+/* ---------- Pilote ---------- */
+.pilot { overflow: hidden; }
+.pilot__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; pointer-events: none; }
+.pilot__grid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+.pilot__grid > * { min-width: 0; }
+.pilot h2 { margin-bottom: 1.5rem; }
+.form { display: grid; gap: 1rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); background: rgba(8,22,31,.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.field { display: grid; gap: .4rem; }
+.field label { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field input, .field select, .field textarea { font: 400 .95rem/1.4 var(--font-body); color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: .8rem .9rem; transition: border-color .25s; width: 100%; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--aqua); outline: none; }
+.field textarea { resize: vertical; }
+.form__done { display: grid; gap: .75rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.form__done p { color: var(--text); }
+.form__done pre { margin: 0; padding: .8rem; background: var(--ink); border: 1px solid var(--line); font: .78rem/1.6 var(--font-mono); color: var(--muted); white-space: pre-wrap; }
+.form__copied { font-family: var(--font-mono); font-size: .75rem; color: var(--aqua); }
+.form__err { color: var(--danger); font-size: .88rem; }
+
+/* ---------- Pied de page ---------- */
+.foot { border-top: 1px solid var(--line-soft); padding-block: 2.5rem calc(2.5rem + env(safe-area-inset-bottom, 0px)); }
+.foot__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+.foot p { color: var(--muted); font-size: .85rem; max-width: 60ch; }
+.foot a { color: var(--muted); font-size: .85rem; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  .cartouche { display: none; }
+  .demo__body { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(3, 1fr); }
+  .kpi:nth-child(3n) { border-right: 0; }
+  .kpi { border-right: 1px solid var(--line); }
+  .kpi:nth-last-child(-n+3) { border-bottom: 0; }
+  .figures { grid-template-columns: repeat(2, 1fr); }
+  .figure:nth-child(3) { padding-left: 0; border-left: 0; }
+  .figure:nth-child(n+3) { padding-top: 2.5rem; }
+}
+@media (max-width: 860px) {
+  .nav__toggle { display: block; }
+  .nav__links { position: fixed; top: calc(68px + env(safe-area-inset-top, 0px)); left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: .5rem var(--gutter-r) 1.5rem var(--gutter); background: rgba(5,15,23,.97); border-bottom: 1px solid var(--line); transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s var(--ease); }
+  .nav__links.is-open { opacity: 1; transform: none; pointer-events: auto; }
+  .nav__links a:not(.btn) { padding: .95rem 0; border-bottom: 1px solid var(--line-soft); font-size: 1.05rem; }
+  .nav__links .btn { margin-top: 1rem; }
+  .nav { background: rgba(5, 15, 23, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .hero { align-items: stretch; }
+  .hero__in { display: flex; flex-direction: column; justify-content: flex-end; padding-top: 52vw; }
+  .hero__scrim { background: linear-gradient(0deg, var(--ink) 0%, rgba(5,15,23,.9) 45%, rgba(5,15,23,.2) 85%); }
+  .problem__grid, .method__grid, .deliver__grid, .pilot__grid, .demo__head { grid-template-columns: 1fr; }
+  .contrast { grid-template-columns: 1fr; gap: 1.25rem; }
+  .contrast__arrow { transform: rotate(90deg); width: 48px; }
+  .method__stage { top: calc(76px + env(safe-area-inset-top, 0px)); z-index: 2; }
+  .stage { aspect-ratio: 16 / 10; }
+  .step { padding: 3.5rem 0; }
+  .pillars, .road__line, .people { grid-template-columns: 1fr; }
+  .pillar, .pillar + .pillar { padding: 1.75rem 0 0; border-left: 0; }
+  .pillar + .pillar { border-top: 1px solid var(--line); margin-top: 1.75rem; }
+  .road__line::before { left: 6px; right: auto; top: 0; bottom: 0; width: 1px; height: auto; background: linear-gradient(var(--aqua), var(--line)); }
+  .road__line li { padding: 0 0 2.5rem 2.25rem; }
+  .code pre { min-height: 0; font-size: .72rem; }
+}
+@media (max-width: 560px) {
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi, .kpi:nth-child(3n) { border-right: 1px solid var(--line); }
+  .kpi:nth-child(2n) { border-right: 0; }
+  .kpi:nth-last-child(-n+3) { border-bottom: 1px solid var(--line); }
+  .kpi:nth-last-child(-n+2) { border-bottom: 0; }
+  .figures { grid-template-columns: 1fr; }
+  .figure, .figure + .figure { padding: 2rem 0 0; border-left: 0; }
+  .figure__v { white-space: normal; }
+  .legend { display: none; }
+  #demoCanvas { height: 440px; }
+  .hero__cta .btn { flex: 1 1 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
+  .js .reveal.pre { opacity: 1; transform: none; }
+}
+</style>
+
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="nav" id="nav">
+  <div class="w nav__in">
+    <a class="brand" href="#top" aria-label="QANAT AI, retour en haut">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <!-- qanat : puits verticaux reliés à une galerie souterraine en pente douce -->
+        <path d="M2.5 8.5h27" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".45"/>
+        <path d="M8 8.5v8.6M15 8.5v11.2M22 8.5v13.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M4.5 15.8 28 24.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="8" cy="8.5" r="1.7" fill="currentColor"/><circle cx="15" cy="8.5" r="1.7" fill="currentColor"/><circle cx="22" cy="8.5" r="1.7" fill="currentColor"/>
+        <circle cx="28.4" cy="26.6" r="2.1" fill="currentColor"/>
+      </svg>
+      <span class="brand__name">QANAT<span class="brand__ai">AI</span></span>
+    </a>
+    <nav class="nav__links" id="navlinks" aria-label="Navigation principale">
+      <a href="#methode">Méthode</a>
+      <a href="#demo">Démo</a>
+      <a href="#livrables">Livrables</a>
+      <a href="#marche">Marché</a>
+      <a href="#equipe">Équipe</a>
+      <a class="btn btn--small magnetic" href="#pilote">Devenir pilote</a>
+    </nav>
+    <button class="nav__toggle" id="navtoggle" aria-expanded="false" aria-controls="navlinks">
+      <span></span><span></span><span class="sr">Ouvrir le menu</span>
+    </button>
+  </div>
+</header>
+
+<main id="contenu">
+
+  <!-- HERO : le réseau réel du Quartier d'affaires se construit depuis le point de raccordement -->
+  <section class="hero" id="top">
+    <canvas class="hero__canvas" id="heroCanvas" aria-hidden="true"></canvas>
+    <div class="hero__scrim" aria-hidden="true"></div>
+    <div class="w hero__in">
+      <p class="eyebrow reveal-load" style="--d:.1s">Plateforme SaaS · Eau potable · Tunisie</p>
+      <h1 class="hero__title">
+        <span class="line"><span class="reveal-load" style="--d:.2s">Du plan d'urbanisme</span></span>
+        <span class="line"><span class="reveal-load" style="--d:.32s">au réseau d'eau,</span></span>
+        <span class="line"><span class="reveal-load hero__accent" style="--d:.44s">en quelques secondes.</span></span>
+      </h1>
+      <p class="hero__lede reveal-load" style="--d:.6s">QANAT AI lit le plan d'aménagement, calcule les besoins de chaque lot, puis trace et dimensionne le réseau d'eau potable selon les règles du concessionnaire. L'ingénieur valide chaque étape et récupère un modèle EPANET prêt à vérifier.</p>
+      <div class="hero__cta reveal-load" style="--d:.75s">
+        <a class="btn magnetic" href="#demo">Explorer un réseau calculé</a>
+        <a class="btn btn--ghost magnetic" href="#pilote">Rejoindre le pilote 2027</a>
+      </div>
+    </div>
+    <aside class="cartouche reveal-load" style="--d:1.1s" aria-label="Cas réel affiché">
+      <div class="cartouche__head"><span>Cas réel</span><span class="public"><i aria-hidden="true"></i>Projet public</span></div>
+      <div class="cartouche__title">Quartier d'affaires · Berges du Lac, Lac 3</div>
+      <dl class="cartouche__grid">
+        <div><dt>Linéaire</dt><dd><span class="num" data-count="1076">1 076</span> m</dd></div>
+        <div><dt>Poteaux d'incendie</dt><dd><span class="num" data-count="6">6</span></dd></div>
+        <div><dt>Pression de pointe</dt><dd>40,4 à 44,2 m</dd></div>
+        <div><dt>Diamètres PEHD</dt><dd>DE 90 · 110 · 160</dd></div>
+      </dl>
+      <div class="cartouche__foot">Réseau généré par le prototype en 1 minute</div>
+    </aside>
+    <div class="hero__scroll" aria-hidden="true"><span></span></div>
+  </section>
+
+  <!-- PROBLÈME -->
+  <section class="band problem" id="probleme">
+    <div class="w">
+      <p class="sheet">Pl. 01 · Le problème</p>
+      <div class="problem__grid">
+        <div class="problem__text">
+          <h2 class="reveal">Chaque lotissement commence par des mois de ressaisie.</h2>
+          <p class="reveal">Avant d'obtenir le visa du concessionnaire, chaque lotissement, zone d'activités ou quartier passe par une étude de réseau d'eau potable. Aujourd'hui, cette étude se refait presque entièrement à la main, et chaque ressaisie peut introduire une erreur.</p>
+        </div>
+        <ol class="chain" aria-label="Les étapes manuelles d'une étude classique">
+          <li class="reveal"><span class="chain__step">Redessiner les lots et les voies</span><span class="chain__risk">à partir de plans souvent scannés</span></li>
+          <li class="reveal"><span class="chain__step">Lire le règlement d'urbanisme</span><span class="chain__risk">risque : une surface mal reportée</span></li>
+          <li class="reveal"><span class="chain__step">Estimer les besoins de chaque lot</span><span class="chain__risk">risque : une dotation incohérente</span></li>
+          <li class="reveal"><span class="chain__step">Tracer le réseau rue par rue</span><span class="chain__risk">risque : un lot oublié, un poteau mal placé</span></li>
+          <li class="reveal"><span class="chain__step">Saisir le modèle hydraulique</span><span class="chain__risk">risque : une conduite sous-dimensionnée</span></li>
+        </ol>
+      </div>
+      <div class="contrast reveal">
+        <div class="contrast__old"><span class="contrast__label">Étude classique</span><span class="contrast__value"><s>plusieurs mois</s></span><span class="contrast__note">de préparation avant le premier calcul</span></div>
+        <div class="contrast__arrow" aria-hidden="true"><svg viewBox="0 0 120 24"><path d="M0 12h112M104 4l10 8-10 8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="contrast__new"><span class="contrast__label">Avec QANAT AI</span><span class="contrast__value">quelques secondes</span><span class="contrast__note">de génération sur le Quartier d'affaires. Quelques secondes de plus si l'optimisation avancée est lancée, puis la validation de l'ingénieur.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÉTHODE : panneau collant qui change d'état à chaque étape -->
+  <section class="band method" id="methode">
+    <div class="w">
+      <p class="sheet">Pl. 02 · La méthode</p>
+      <h2 class="method__title reveal">Cinq étapes, trois validations. L'ingénieur garde la main.</h2>
+      <div class="method__grid">
+        <div class="method__stage">
+          <div class="stage">
+            <canvas id="stageCanvas" aria-label="Illustration de l'étape en cours sur le Quartier d'affaires" role="img"></canvas>
+            <div class="stage__caption"><span id="stageLabel">01 · Lecture du plan</span><span id="stageHint">Zones du plan d'aménagement</span></div>
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="step is-active" data-state="0">
+            <span class="step__n">01</span>
+            <h3>Lecture du plan</h3>
+            <p>Le plan d'aménagement, en PDF vectoriel ou scanné, est calé sur le terrain. La plateforme en extrait le périmètre, les zones d'urbanisme et les voies.</p>
+          </li>
+          <li class="step" data-state="1">
+            <span class="step__n">02</span>
+            <h3>Audit foncier</h3>
+            <p>Surface et vocation de chaque zone, contrôlées par rapport au règlement d'urbanisme : habitat collectif, équipements, espaces verts.</p>
+            <p class="lock"><span class="lock__icon" aria-hidden="true"></span>Validation 1 : l'ingénieur approuve la base foncière.</p>
+          </li>
+          <li class="step" data-state="2">
+            <span class="step__n">03</span>
+            <h3>Besoins en eau</h3>
+            <p>Chaque usage reçoit sa dotation du référentiel national des consommations, avec sa source. La plateforme en déduit le débit de pointe de chaque point de desserte.</p>
+            <p class="lock"><span class="lock__icon" aria-hidden="true"></span>Validation 2 : l'ingénieur approuve les dotations.</p>
+          </li>
+          <li class="step" data-state="3">
+            <span class="step__n">04</span>
+            <h3>Tracé et dimensionnement</h3>
+            <p>Le réseau est tracé sous voirie selon les règles d'implantation du concessionnaire, avec la défense incendie. Pressions et vitesses sont vérifiées par EPANET, sur le catalogue PEHD réglementaire.</p>
+            <p class="lock"><span class="lock__icon" aria-hidden="true"></span>Validation 3 : l'ingénieur approuve les hypothèses de calcul.</p>
+          </li>
+          <li class="step" data-state="4">
+            <span class="step__n">05</span>
+            <h3>Livrables</h3>
+            <p>Modèles EPANET avec et sans poteaux d'incendie, couches SIG géoréférencées, plan du réseau et rapport de contrôle qui retrace l'origine de chaque débit.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- DÉMO INTERACTIVE -->
+  <section class="band demo" id="demo">
+    <div class="w">
+      <p class="sheet">Pl. 03 · Démonstration</p>
+      <div class="demo__head">
+        <div class="demo__title">
+          <span class="public public--tag"><i aria-hidden="true"></i>Projet public · Berges du Lac, Lac 3</span>
+          <h2 class="reveal">Le Quartier d'affaires des Berges du Lac, calculé par le prototype.</h2>
+        </div>
+        <p class="reveal">Survolez une conduite ou un nœud pour lire ses valeurs de calcul. Les diamètres, débits et pressions affichés sont ceux du modèle EPANET produit par la plateforme.</p>
+      </div>
+      <div class="demo__body">
+        <div class="map">
+          <div class="map__bar">
+            <div class="seg" role="group" aria-label="Variante du réseau">
+              <button class="seg__btn is-on" id="withHydrants" aria-pressed="true">Avec poteaux d'incendie</button>
+              <button class="seg__btn" id="withoutHydrants" aria-pressed="false">Sans poteaux</button>
+            </div>
+            <div class="legend" aria-label="Légende">
+              <span><i class="lg lg--160"></i>DE 160</span><span><i class="lg lg--110"></i>DE 110</span><span><i class="lg lg--90"></i>DE 90</span><span><i class="lg lg--pi"></i>Poteau d'incendie</span>
+            </div>
+          </div>
+          <canvas id="demoCanvas" role="img" aria-label="Plan interactif du réseau d'eau potable du Quartier d'affaires"></canvas>
+          <div class="tip" id="tip" hidden></div>
+          <p class="map__note" id="diamNote">DE 160 sur 670 m, DE 110 sur 72 m, DE 90 sur 334 m.</p>
+        </div>
+        <dl class="kpis">
+          <div class="kpi"><dt>Linéaire de réseau</dt><dd><span class="num" data-count="1076">1 076</span><small>m</small></dd></div>
+          <div class="kpi"><dt>Îlots desservis</dt><dd><span class="num" data-count="12">12</span></dd></div>
+          <div class="kpi"><dt>Débit de pointe total</dt><dd><span class="num" data-count="17.2" data-dec="1">17,2</span><small>L/s</small></dd></div>
+          <div class="kpi"><dt>Pression de pointe</dt><dd>40,4<small>à</small>44,2<small>m</small></dd></div>
+          <div class="kpi"><dt>Vitesse maximale</dt><dd><span class="num" data-count="1.28" data-dec="2">1,28</span><small>m/s</small></dd></div>
+          <div class="kpi"><dt>Couverture incendie</dt><dd><span class="num" data-count="100">100</span><small>% · 6 PI</small></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVRABLES -->
+  <section class="band deliver" id="livrables">
+    <div class="w deliver__grid">
+      <div>
+        <p class="sheet">Pl. 04 · Livrables</p>
+        <h2 class="reveal">Un dossier que le bureau d'études reprend tel quel.</h2>
+        <ul class="files">
+          <li class="reveal tilt"><span class="ext">.inp</span><div><strong>Modèle EPANET</strong><span>Avec et sans défense incendie, relu par EPANET 2.2.</span></div></li>
+          <li class="reveal tilt"><span class="ext">.gpkg</span><div><strong>Réseau géoréférencé (SIG)</strong><span>GeoPackage pour QGIS et ArcGIS : réseau, nœuds, zones et voies du PAD.</span></div></li>
+          <li class="reveal tilt"><span class="ext">.png</span><div><strong>Plan du réseau</strong><span>Diamètres, nœuds et poteaux d'incendie.</span></div></li>
+          <li class="reveal tilt"><span class="ext">.pdf</span><div><strong>Rapport de contrôle</strong><span>L'origine de chaque débit, de la zone au nœud.</span></div></li>
+        </ul>
+      </div>
+      <figure class="code reveal">
+        <figcaption><span>reseau_avec_poteaux.inp</span><span>EPANET 2.2</span></figcaption>
+        <pre id="inpCode" aria-label="Extrait du modèle EPANET généré"></pre>
+      </figure>
+    </div>
+  </section>
+
+  <!-- DIFFÉRENCE -->
+  <section class="band diff" id="difference">
+    <div class="w">
+      <p class="sheet">Pl. 05 · Ce qui change</p>
+      <h2 class="reveal">Les logiciels de simulation supposent que le réseau est déjà dessiné. Nous le dessinons.</h2>
+      <div class="table-wrap reveal">
+        <table class="compare">
+          <thead><tr><th scope="col"></th><th scope="col">Étude classique</th><th scope="col">Avec QANAT AI</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Préparation</th><td>plusieurs mois de ressaisie</td><td>1 minute de génération, quelques minutes pour l'optimisation avancée, puis la validation de l'ingénieur</td></tr>
+            <tr><th scope="row">Règles</th><td>vérifiées après coup</td><td>référentiel national, règles d'implantation et catalogue appliqués pendant la conception</td></tr>
+            <tr><th scope="row">Traçabilité</th><td>difficile de savoir d'où vient un débit</td><td>chaque débit et chaque diamètre remontent à leur source</td></tr>
+            <tr><th scope="row">Formats</th><td>saisie manuelle dans le logiciel</td><td>EPANET et SIG ouverts, repris par les outils existants</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pillars">
+        <div class="pillar reveal"><span class="pillar__k">Conformité</span><p>Le référentiel national des consommations, les règles d'implantation du concessionnaire, son catalogue de conduites et la défense incendie sont intégrés au moteur.</p></div>
+        <div class="pillar reveal"><span class="pillar__k">Contrôle</span><p>Trois validations obligatoires empêchent tout calcul sur des données que l'ingénieur n'a pas approuvées. La plateforme aide à décider, elle ne signe pas.</p></div>
+        <div class="pillar reveal"><span class="pillar__k">Éditeur de logiciel</span><p>Nous ne réalisons pas d'études. Les bureaux d'études sont nos clients : nous leur rendons le temps passé à ressaisir.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARCHÉ -->
+  <section class="band market" id="marche">
+    <div class="w">
+      <p class="sheet">Pl. 06 · Marché</p>
+      <h2 class="reveal">Chaque année, des centaines de lotissements et de quartiers à équiper en Tunisie.</h2>
+      <div class="figures">
+        <div class="figure reveal"><span class="figure__v"><span class="num" data-count="330">330</span>–<span class="num" data-count="425">425</span></span><span class="figure__u">MDT</span><p>de travaux de voirie et réseaux de lotissements et de quartiers par an</p></div>
+        <div class="figure reveal"><span class="figure__v"><span class="num" data-count="250">250</span>–<span class="num" data-count="300">300</span></span><span class="figure__u">dossiers</span><p>d'études de réseaux par an, pour 8 à 12 MDT d'honoraires</p></div>
+        <div class="figure reveal"><span class="figure__v">≈ <span class="num" data-count="2070">2 070</span></span><span class="figure__u">bureaux</span><p>d'études et ingénieurs-conseils inscrits à l'Ordre des ingénieurs</p></div>
+        <div class="figure reveal"><span class="figure__v"><span class="num" data-count="1">1</span> %</span><span class="figure__u">≈ 3 MDT / an</span><p>d'économie sur les travaux grâce à un meilleur dimensionnement</p></div>
+      </div>
+      <p class="sources">Estimations QANAT AI à partir du budget 2025 de l'Agence foncière d'habitation, du plan 2026-2030 de l'ARRU, des programmes de l'AFI et des chiffres de l'Ordre des ingénieurs tunisiens.</p>
+    </div>
+  </section>
+
+  <!-- FEUILLE DE ROUTE -->
+  <section class="band road" id="feuille-de-route">
+    <div class="w">
+      <p class="sheet">Pl. 07 · Feuille de route</p>
+      <h2 class="reveal">L'eau potable d'abord. Puis tous les réseaux du lotissement.</h2>
+      <ol class="road__line">
+        <li class="reveal"><span class="road__year">2027</span><h3>Eau potable en SaaS</h3><p>Lecture automatique des plans scannés, premiers bureaux d'études et promoteurs pilotes.</p></li>
+        <li class="reveal"><span class="road__year">2028</span><h3>Eaux usées, eaux pluviales, optimisation</h3><p>Optimisation globale du réseau, cahier des charges optimal du lotissement, ouverture au Maroc et à l'Algérie.</p></li>
+        <li class="reveal"><span class="road__year">2029</span><h3>VRD complet et agents IA</h3><p>Tous les réseaux enterrés, rédaction assistée des pièces écrites, premiers clients dans le Golfe.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ÉQUIPE -->
+  <section class="band team" id="equipe">
+    <div class="w">
+      <p class="sheet">Pl. 08 · Équipe</p>
+      <h2 class="reveal team__title">20 ans d'expertise hydraulique, une nouvelle génération d'ingénieurs en IA et logiciel.</h2>
+      <div class="people">
+        <article class="person reveal tilt">
+          <span class="person__mono" aria-hidden="true">KB</span>
+          <h3>Khanes Boukadi</h3><p class="person__role">CEO · Hydraulique et eau potable</p>
+          <p>Ingénieure en génie rural et en eaux, plus de 20 ans dans les études, la préparation et le suivi de grands projets d'eau potable en Tunisie. Formée à l'INAT, à l'ENIT et à l'université de Cergy-Pontoise.</p>
+        </article>
+        <article class="person reveal tilt">
+          <span class="person__mono" aria-hidden="true">RB</span>
+          <h3>Rayen Ben Abdallah</h3><p class="person__role">CTO · Intelligence artificielle</p>
+          <p>Ingénieur en informatique de l'ENSI (2026), spécialisé en science des données. Il conçoit l'intelligence de la plateforme : IA générative et agents, recherche augmentée (RAG) sur les documents d'urbanisme et vision par ordinateur pour lire les plans, de l'entraînement des modèles à leur mise en production.</p>
+        </article>
+        <article class="person reveal tilt">
+          <span class="person__mono" aria-hidden="true">AT</span>
+          <h3>Mohamed Aziz Trabelsi</h3><p class="person__role">Cofondateur · Backend, DevOps et infrastructure</p>
+          <p>Ingénieur en informatique de l'ENSI (2026). Il conçoit l'architecture backend de la plateforme et l'infrastructure qui la fait tourner : intégration et déploiement continus, conteneurs et Kubernetes, supervision en production et sécurité.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- PILOTE -->
+  <section class="band pilot" id="pilote">
+    <canvas class="pilot__canvas" id="pilotCanvas" aria-hidden="true"></canvas>
+    <div class="w pilot__grid">
+      <div>
+        <p class="sheet">Pl. 09 · Programme pilote 2027</p>
+        <h2 class="reveal">Testez la plateforme sur votre prochain lotissement.</h2>
+        <p class="reveal">Nous cherchons 3 à 5 bureaux d'études et un aménageur pour le pilote 2027, à prix réduit. Vous apportez un plan d'aménagement, nous vous rendons le réseau et le modèle EPANET.</p>
+      </div>
+      <form class="form" id="pilotForm" novalidate>
+        <div class="field"><label for="f-nom">Nom et prénom</label><input id="f-nom" name="nom" autocomplete="name" required placeholder="Prénom Nom"></div>
+        <div class="field"><label for="f-org">Organisation</label><input id="f-org" name="org" autocomplete="organization" required placeholder="Bureau d'études, promoteur, agence…"></div>
+        <div class="field"><label for="f-type">Vous êtes</label>
+          <select id="f-type" name="type"><option>Bureau d'études VRD ou hydraulique</option><option>Promoteur immobilier</option><option>Aménageur public</option><option>Autre</option></select></div>
+        <div class="field"><label for="f-projet">Votre projet</label><textarea id="f-projet" name="projet" rows="3" placeholder="Lotissement de 12 ha à Sousse, plan d'aménagement disponible en PDF."></textarea></div>
+        <button class="btn magnetic" type="submit">Préparer ma demande</button>
+        <div class="form__done" id="formDone" hidden>
+          <p><strong>Votre demande est prête.</strong> Copiez-la et envoyez-la à l'équipe QANAT AI.</p>
+          <pre id="formText"></pre>
+          <button class="btn btn--ghost btn--small" type="button" id="copyBtn">Copier la demande</button>
+          <span class="form__copied" id="copied" hidden>Copiée.</span>
+        </div>
+        <p class="form__err" id="formErr" hidden>Indiquez votre nom et votre organisation.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="w foot__in">
+    <span class="brand__name">QANAT<span class="brand__ai">AI</span></span>
+    <p>Le qanat est le réseau de galeries d'eau souterraines que les ingénieurs du Maghreb et du Moyen-Orient creusent depuis des siècles. Tunis · Prototype 2026. L'optimisation globale, le cahier des charges optimal et les agents IA sont en développement.</p>
+    <a href="#top">Haut de page</a>
+  </div>
+</footer>
+
+<script>window.AQ_DATA = {"zones":[{"id":"Z-1.1.1","code":"EV","label":"EVP","s":4588,"pts":[[-7.0,-203.0],[-10.5,-195.3],[-7.8,-187.3],[244.9,-48.3],[252.1,-46.2],[260.9,-46.2],[282.4,-50.3],[286.1,-49.6],[288.6,-52.1],[291.1,-51.6],[299.1,-53.5],[298.4,-54.8],[266.7,-64.6],[245.0,-72.9],[232.3,-73.5],[203.3,-84.3],[194.9,-91.6],[156.2,-108.7],[136.6,-119.7],[134.1,-120.0],[130.6,-123.2],[123.4,-127.2],[120.1,-128.2],[113.4,-133.2],[105.2,-137.5],[103.7,-139.3],[96.9,-142.5],[81.5,-152.5],[73.3,-156.8],[52.6,-170.4],[49.3,-171.4],[48.1,-173.1],[44.1,-174.6],[35.4,-180.6],[33.2,-183.4],[28.4,-185.9],[14.0,-196.7],[7.3,-199.2],[5.5,-200.7],[4.0,-200.2],[1.5,-201.4],[0.0,-201.2],[-7.0,-203.0]]},{"id":"Z-1.1.2","code":"PE","label":"Parking à étages","s":3485,"pts":[[95.8,-111.6],[162.6,-75.5],[167.4,-39.6],[108.5,-29.9],[95.8,-111.6]]},{"id":"Z-1.1.3","code":"PS","label":"Parking P1","s":7027,"pts":[[105.5,-43.8],[103.8,-44.4],[100.3,-42.9],[100.0,-38.1],[97.5,-34.9],[95.2,-33.7],[95.2,-29.7],[93.5,-28.5],[82.2,-26.8],[79.5,-30.0],[77.0,-30.5],[74.5,-29.0],[72.7,-23.3],[68.2,-22.3],[66.7,-23.3],[65.7,-26.3],[63.7,-27.8],[55.0,-27.4],[52.3,-28.6],[49.0,-33.6],[45.3,-34.1],[44.3,-35.4],[39.6,-59.6],[38.4,-70.0],[37.0,-73.8],[36.5,-80.7],[35.5,-84.0],[34.3,-85.0],[34.5,-90.0],[32.3,-100.7],[32.1,-105.7],[30.6,-110.2],[30.4,-114.4],[29.4,-115.4],[29.4,-121.4],[33.4,-123.6],[34.2,-128.1],[36.4,-130.8],[39.9,-131.8],[43.7,-130.8],[48.4,-128.3],[51.7,-128.5],[55.7,-131.5],[57.4,-131.2],[60.2,-129.2],[59.1,-124.5],[60.1,-123.2],[62.1,-122.7],[65.6,-124.2],[69.4,-122.2],[72.9,-122.4],[74.6,-118.9],[79.1,-117.2],[80.8,-115.4],[85.6,-112.9],[87.3,-112.7],[88.1,-110.7],[87.1,-109.2],[87.1,-107.2],[90.5,-102.9],[94.0,-102.9],[95.0,-104.2],[94.8,-107.7],[96.3,-108.6],[106.5,-42.6],[105.5,-43.8]]},{"id":"Z-1.1.4","code":"EV","label":"JP","s":1005,"pts":[[190.3,-68.4],[189.3,-67.7],[189.0,-66.2],[190.8,-58.9],[190.5,-50.5],[188.4,-43.0],[183.9,-35.8],[184.7,-33.3],[187.4,-33.1],[230.9,-40.8],[234.6,-42.1],[234.4,-45.1],[194.0,-67.4],[190.3,-68.4]]},{"id":"Z-1.1.5","code":"HC","label":"HC R+8","s":2100,"pts":[[5.5,-129.7],[20.2,-133.1],[20.5,-133.1],[20.7,-133.1],[21.0,-133.1],[21.2,-133.1],[21.5,-133.1],[21.7,-133.1],[22.0,-133.1],[22.2,-133.1],[22.5,-133.1],[22.7,-133.1],[23.0,-133.1],[23.2,-133.1],[23.5,-133.1],[23.7,-133.1],[24.0,-133.1],[24.2,-133.1],[24.4,-133.1],[27.4,-115.7],[25.9,-115.4],[23.6,-114.2],[23.4,-111.2],[25.3,-100.5],[26.6,-100.7],[26.7,-100.6],[27.1,-100.7],[27.2,-100.6],[27.6,-100.7],[27.7,-100.6],[28.1,-100.7],[28.2,-100.6],[28.6,-100.7],[28.7,-100.6],[29.1,-100.7],[29.2,-100.6],[29.6,-100.7],[29.7,-100.6],[30.1,-100.7],[30.2,-100.6],[30.6,-100.7],[30.7,-100.6],[31.1,-100.7],[31.2,-100.6],[31.6,-100.7],[31.7,-100.6],[31.8,-100.6],[31.8,-100.6],[31.8,-100.6],[34.0,-89.9],[33.8,-85.0],[33.8,-85.0],[33.8,-84.9],[33.8,-84.9],[33.8,-84.8],[33.8,-84.8],[33.8,-84.7],[33.8,-84.7],[33.9,-84.7],[33.9,-84.6],[33.9,-84.6],[35.1,-83.7],[36.0,-80.7],[36.4,-75.1],[35.6,-74.9],[35.2,-76.4],[35.2,-76.4],[35.2,-76.5],[35.2,-76.5],[35.1,-76.6],[35.1,-76.6],[35.1,-76.6],[35.0,-76.7],[35.0,-76.7],[34.9,-76.7],[34.9,-76.7],[34.2,-77.0],[34.2,-76.8],[0.7,-71.2],[-0.7,-77.7],[0.3,-83.4],[-7.3,-126.8],[-6.3,-128.0],[-4.5,-128.5],[5.5,-129.7]]},{"id":"Z-1.1.6","code":"HC","label":"HC R+8","s":2087,"pts":[[34.7,-76.3],[34.7,-76.3],[34.7,-76.3],[35.1,-74.8],[35.1,-74.8],[35.1,-74.7],[35.1,-74.7],[35.2,-74.6],[35.2,-74.6],[35.2,-74.6],[35.3,-74.5],[35.3,-74.5],[35.4,-74.5],[35.4,-74.5],[35.4,-74.5],[35.5,-74.4],[35.5,-74.4],[35.6,-74.4],[35.6,-74.5],[36.4,-74.6],[36.5,-73.7],[36.5,-73.7],[36.5,-73.6],[36.5,-73.6],[38.0,-69.9],[39.2,-59.5],[39.2,-59.5],[40.9,-50.5],[35.9,-49.6],[34.9,-48.4],[35.1,-45.6],[37.0,-35.0],[38.1,-35.2],[38.2,-35.1],[38.5,-35.2],[38.7,-35.1],[39.0,-35.2],[39.2,-35.1],[39.5,-35.2],[39.7,-35.1],[40.0,-35.1],[40.2,-35.1],[40.5,-35.1],[40.7,-35.1],[41.0,-35.1],[41.2,-35.1],[41.5,-35.1],[41.7,-35.1],[42.0,-35.1],[42.1,-35.1],[42.5,-34.7],[42.5,-30.7],[42.5,-30.6],[42.5,-30.6],[44.2,-20.8],[44.3,-20.8],[44.3,-20.8],[44.3,-20.7],[45.5,-18.2],[45.6,-18.2],[45.6,-18.1],[45.6,-18.1],[45.6,-18.1],[45.7,-18.0],[45.7,-18.0],[45.8,-18.0],[45.8,-18.0],[45.9,-17.9],[45.9,-17.9],[46.0,-17.9],[46.0,-17.9],[46.1,-17.9],[53.1,-19.2],[52.0,-18.9],[30.2,-15.0],[29.9,-15.0],[29.7,-15.0],[29.4,-15.0],[29.2,-15.0],[28.9,-15.0],[28.7,-15.0],[28.4,-15.1],[28.2,-15.0],[27.9,-15.1],[27.7,-15.0],[27.4,-15.1],[27.2,-15.0],[26.9,-15.1],[26.7,-15.0],[26.4,-15.1],[26.2,-15.0],[25.9,-15.1],[25.7,-15.0],[25.4,-15.1],[25.2,-15.0],[24.9,-15.1],[24.7,-15.0],[24.4,-15.1],[24.2,-15.0],[23.9,-15.1],[23.7,-15.0],[23.4,-15.1],[23.2,-15.0],[22.9,-15.1],[22.7,-15.0],[22.4,-15.1],[22.2,-15.0],[21.9,-15.1],[21.7,-15.0],[21.4,-15.1],[21.2,-15.0],[20.9,-15.1],[20.7,-15.1],[20.4,-15.1],[20.2,-15.1],[19.9,-15.1],[19.7,-15.1],[19.4,-15.1],[19.2,-15.1],[18.9,-15.1],[18.7,-15.1],[18.4,-15.1],[18.2,-15.1],[15.5,-15.3],[11.5,-18.8],[4.4,-60.2],[1.9,-63.0],[0.8,-70.7],[0.7,-71.2],[33.2,-76.8],[34.5,-76.3],[34.7,-76.3]]},{"id":"Z-1.1.7","code":"EV","label":"EVP","s":900,"pts":[[-4.1,-164.6],[-4.9,-164.1],[-4.6,-161.1],[-5.6,-159.6],[1.1,-153.1],[3.3,-151.4],[7.3,-151.9],[10.0,-149.9],[10.3,-148.6],[15.3,-147.8],[16.0,-145.8],[14.5,-144.9],[11.0,-145.1],[7.0,-141.9],[3.3,-141.9],[-5.3,-132.5],[-5.8,-130.5],[10.0,-132.7],[22.2,-135.4],[24.0,-135.1],[24.7,-134.3],[28.1,-114.4],[29.4,-113.9],[30.1,-114.9],[29.4,-115.4],[29.2,-121.6],[33.4,-123.6],[34.2,-128.8],[37.2,-131.6],[41.2,-132.0],[48.9,-128.5],[51.7,-128.8],[54.9,-131.5],[54.7,-132.7],[31.0,-145.8],[28.5,-144.5],[24.0,-144.8],[23.3,-146.8],[25.3,-148.0],[25.0,-149.0],[-4.1,-164.6]]},{"id":"Z-1.2.1","code":"HC","label":"HC R+8","s":2526,"pts":[[-72.4,-202.0],[-78.2,-191.1],[-83.8,-175.4],[-81.0,-168.2],[-75.1,-165.4],[-68.5,-128.3],[-29.7,-134.8],[-30.5,-141.5],[-33.2,-145.3],[-39.8,-182.2],[-63.7,-195.7],[-65.9,-199.0],[-72.4,-202.0]]},{"id":"Z-1.2.2","code":"HC","label":"HC R+8","s":3670,"pts":[[-104.8,-214.8],[-112.1,-212.1],[-114.1,-210.1],[-118.4,-204.4],[-119.4,-197.5],[-107.4,-130.9],[-107.4,-129.7],[-108.7,-128.2],[-108.0,-122.2],[-107.5,-121.4],[-105.5,-121.4],[-68.5,-128.0],[-75.1,-165.4],[-81.0,-168.2],[-83.8,-175.4],[-78.2,-191.1],[-72.4,-202.2],[-78.4,-205.5],[-82.4,-205.8],[-94.1,-212.5],[-104.8,-214.8]]},{"id":"Z-1.2.3","code":"HC","label":"HC R+8","s":2720,"pts":[[-68.5,-128.0],[-107.5,-121.4],[-106.5,-113.7],[-104.0,-111.2],[-98.6,-79.1],[-97.2,-75.3],[-97.4,-72.3],[-96.2,-67.3],[-97.2,-60.9],[-95.7,-54.9],[-56.8,-61.7],[-61.1,-87.9],[-62.6,-92.6],[-67.0,-121.0],[-68.5,-128.0]]},{"id":"Z-1.2.4","code":"HC","label":"HC R+8","s":2720,"pts":[[-29.7,-134.8],[-68.5,-128.3],[-56.8,-61.7],[-17.8,-68.5],[-18.7,-75.7],[-21.5,-79.5],[-27.1,-112.9],[-27.8,-114.1],[-29.3,-123.6],[-29.3,-125.1],[-28.3,-126.3],[-29.0,-133.3],[-29.7,-134.8]]},{"id":"Z-1.2.5","code":"HC","label":"HC R+8","s":2427,"pts":[[-56.8,-61.7],[-95.7,-54.9],[-95.0,-49.1],[-92.3,-46.1],[-84.7,-1.5],[-81.0,1.7],[-78.2,2.0],[-57.2,-1.9],[-53.0,-0.7],[-46.3,-2.1],[-55.3,-55.0],[-56.8,-61.7]]},{"id":"Z-1.2.6","code":"HC","label":"HC R+8","s":2427,"pts":[[-17.8,-68.5],[-56.8,-61.7],[-46.3,-2.1],[-38.3,-3.3],[-36.3,-5.6],[-34.3,-6.1],[-13.5,-9.5],[-9.7,-13.9],[-17.3,-56.3],[-16.3,-62.0],[-17.3,-67.5],[-17.8,-68.5]]},{"id":"Z-1.2.7","code":"EV","label":"EVP","s":6571,"pts":[[-119.8,-275.9],[-121.6,-274.2],[-122.6,-270.7],[-124.3,-269.5],[-124.4,-267.2],[-131.2,-253.5],[-136.2,-239.1],[-141.3,-213.7],[-146.8,-161.7],[-146.8,-154.7],[-143.4,-134.3],[-141.9,-129.3],[-141.4,-123.6],[-140.7,-122.8],[-139.5,-115.3],[-138.2,-112.6],[-131.4,-79.2],[-130.1,-76.2],[-126.2,-56.3],[-125.2,-54.5],[-124.7,-50.0],[-120.3,-32.8],[-117.9,-19.1],[-110.3,11.3],[-109.5,18.0],[-108.5,19.3],[-107.6,26.8],[-106.1,30.5],[-106.1,33.0],[-103.1,44.0],[-102.2,52.0],[-100.7,55.4],[-99.7,63.2],[-98.5,65.4],[-96.5,77.4],[-95.3,80.1],[-92.9,94.3],[-92.1,95.1],[-89.9,105.1],[-88.7,113.8],[-87.5,116.5],[-83.5,134.5],[-82.3,142.9],[-80.3,149.7],[-80.4,152.9],[-77.9,160.4],[-72.5,184.1],[-70.0,191.8],[-69.0,192.3],[-68.3,190.8],[-87.3,85.4],[-88.1,80.9],[-87.5,78.4],[-88.8,77.2],[-94.4,44.5],[-96.9,42.8],[-97.4,40.8],[-123.0,-103.1],[-122.5,-105.3],[-123.8,-107.3],[-138.7,-190.6],[-139.4,-196.3],[-139.1,-203.5],[-137.8,-210.0],[-134.8,-217.2],[-127.0,-226.6],[-117.0,-232.8],[-110.5,-234.8],[-104.5,-235.5],[-97.0,-235.0],[-87.8,-232.2],[-75.3,-225.4],[-73.3,-223.2],[-68.8,-221.9],[-38.2,-204.6],[-31.9,-206.8],[-29.9,-212.5],[-32.9,-215.5],[-33.4,-217.8],[-34.9,-219.8],[-34.6,-222.0],[-40.3,-227.5],[-61.3,-240.8],[-63.8,-241.6],[-72.2,-247.6],[-74.2,-248.1],[-82.4,-253.8],[-86.9,-255.9],[-89.2,-258.1],[-108.4,-268.9],[-114.8,-273.7],[-119.8,-275.9]]},{"id":"Z-1.3.1","code":"EV","label":"EVP","s":229,"pts":[[42.1,-46.6],[40.3,-46.6],[40.6,-44.4],[42.0,-35.9],[43.0,-34.9],[43.0,-30.7],[44.7,-20.9],[46.0,-18.4],[67.5,-22.3],[66.5,-25.3],[65.2,-26.6],[63.7,-27.3],[54.0,-27.1],[51.0,-29.1],[49.0,-33.6],[45.5,-33.6],[43.8,-34.6],[43.3,-41.6],[42.1,-46.6]]},{"id":"Z-1.3.2","code":"HC","label":"HC R+8","s":2035,"pts":[[-48.4,46.7],[-48.2,46.7],[-47.9,46.7],[-47.7,46.7],[-47.4,46.7],[-47.2,46.7],[-46.9,46.7],[-46.7,46.7],[-46.4,46.7],[-46.2,46.7],[-46.1,47.6],[-45.7,48.2],[-43.8,61.2],[-44.9,62.1],[-44.6,64.6],[-46.5,64.9],[-47.5,66.1],[-47.5,68.6],[-43.4,91.0],[-42.4,90.8],[-42.3,90.9],[-42.3,90.9],[-42.2,91.0],[-41.4,92.1],[-41.4,94.0],[-41.8,95.5],[-41.3,101.1],[-42.8,99.4],[-42.8,99.4],[-42.9,99.4],[-42.9,99.3],[-43.0,99.3],[-43.0,99.3],[-43.0,99.3],[-43.2,99.8],[-70.9,104.4],[-72.4,98.7],[-71.4,91.9],[-78.2,53.0],[-76.2,51.6],[-48.7,46.7],[-48.4,46.7]]},{"id":"Z-1.3.3","code":"HC","label":"HC R+8","s":2190,"pts":[[-67.2,115.6],[-70.2,111.1],[-70.9,104.9],[-70.9,104.4],[-43.2,99.8],[-42.8,100.1],[-41.7,101.4],[-41.7,101.4],[-41.6,101.5],[-41.6,101.5],[-41.6,101.5],[-41.5,101.5],[-41.5,101.6],[-41.4,101.6],[-41.4,101.6],[-41.3,101.6],[-41.3,101.6],[-41.3,101.9],[-40.9,102.3],[-39.0,105.5],[-39.0,106.8],[-40.5,108.2],[-40.7,108.3],[-38.5,133.0],[-38.5,133.1],[-33.3,132.2],[-30.8,133.2],[-28.6,145.7],[-26.1,148.4],[-25.2,156.6],[-24.4,157.6],[-24.7,160.6],[-27.9,162.4],[-36.7,159.3],[-43.7,159.3],[-59.2,162.2],[-60.7,162.2],[-61.2,161.5],[-62.1,156.2],[-62.1,153.5],[-61.1,152.3],[-61.6,146.5],[-67.2,115.6]]},{"id":"Z-1.3.4","code":"HC","label":"HC R+8","s":2082,"pts":[[-30.8,165.4],[-30.8,165.4],[-30.8,165.4],[-30.8,165.5],[-30.8,165.5],[-30.8,165.6],[-30.8,165.6],[-30.8,165.7],[-30.8,165.7],[-27.3,181.1],[-24.8,196.2],[-24.8,196.3],[-22.1,195.8],[-20.3,196.0],[-19.1,197.8],[-17.1,208.5],[-17.2,210.2],[-18.2,211.5],[-20.2,211.8],[-20.2,211.8],[-19.8,213.8],[-29.4,215.4],[-29.5,215.3],[-29.9,215.4],[-30.0,215.3],[-30.4,215.4],[-30.5,215.3],[-30.9,215.4],[-31.0,215.3],[-31.4,215.4],[-31.5,215.3],[-31.9,215.4],[-32.0,215.3],[-32.4,215.4],[-32.5,215.3],[-32.9,215.4],[-33.0,215.3],[-33.4,215.4],[-33.5,215.3],[-33.9,215.4],[-34.0,215.3],[-34.4,215.4],[-34.5,215.3],[-34.9,215.4],[-35.0,215.3],[-35.4,215.4],[-35.5,215.3],[-35.9,215.4],[-36.0,215.3],[-36.4,215.4],[-36.5,215.3],[-36.9,215.4],[-37.0,215.3],[-37.4,215.4],[-37.5,215.3],[-37.9,215.4],[-38.0,215.3],[-38.4,215.4],[-38.5,215.3],[-38.9,215.4],[-39.0,215.3],[-39.4,215.4],[-39.5,215.3],[-39.9,215.4],[-40.0,215.3],[-40.4,215.4],[-40.5,215.3],[-40.9,215.4],[-41.0,215.3],[-41.4,215.4],[-44.9,212.6],[-51.6,204.8],[-57.2,171.9],[-59.7,169.4],[-60.6,162.7],[-60.7,162.2],[-43.7,159.3],[-36.7,159.3],[-28.2,162.1],[-29.7,164.6],[-30.5,164.9],[-30.8,165.4]]},{"id":"Z-1.3.5","code":"PS","label":"Parking P2","s":1578,"pts":[[-7.6,265.6],[-6.7,268.8],[2.4,309.7],[-0.8,311.4],[-4.6,311.9],[-9.3,315.6],[-10.8,315.9],[-17.3,308.6],[-34.7,277.4],[-35.2,274.9],[-29.1,272.2],[-26.9,269.7],[-23.6,269.5],[-18.6,267.0],[-9.6,264.6],[-7.6,265.6]]},{"id":"Z-1.3.6","code":"EV","label":"EVP","s":1781,"pts":[[-35.2,281.4],[-35.9,282.6],[-25.3,303.3],[-23.8,304.8],[-16.8,317.3],[-15.6,318.3],[-14.9,320.6],[-11.9,323.8],[-8.7,330.3],[-3.7,337.1],[-3.4,338.6],[-1.0,341.3],[-1.0,342.6],[15.4,363.3],[15.7,364.8],[17.9,366.5],[21.4,372.3],[32.8,385.3],[33.1,386.5],[43.5,397.5],[45.3,397.8],[45.5,396.8],[41.8,392.3],[38.3,385.1],[34.4,379.3],[34.4,377.3],[32.6,375.3],[32.6,374.1],[30.9,372.8],[30.6,371.1],[28.7,368.6],[27.4,364.3],[25.4,362.1],[25.4,360.3],[23.2,357.1],[22.5,353.4],[20.7,351.9],[20.2,348.9],[17.3,344.1],[16.8,340.9],[15.3,339.4],[14.3,334.1],[12.1,330.9],[12.6,328.7],[10.6,327.2],[11.1,324.7],[8.9,322.4],[7.9,319.7],[8.4,316.7],[6.4,315.2],[5.7,312.4],[4.4,311.9],[-3.8,313.9],[-10.1,318.9],[-11.9,318.8],[-17.8,311.6],[-33.9,282.1],[-35.2,281.4]]}],"pipes":[{"id":"T-R01","from":"R-01","to":"N012","de":160,"q":17.15,"v":1.1,"l":172.9,"main":true,"pts":[[339.4,-60.8],[168.0,-39.4]]},{"id":"P-002","from":"N012","to":"N010","de":90,"q":0.26,"v":0.05,"l":23.1,"main":true,"pts":[[168.0,-39.4],[164.8,-62.2]]},{"id":"P-003","from":"N012","to":"N016","de":160,"q":16.9,"v":1.08,"l":40.2,"main":false,"pts":[[168.0,-39.4],[128.4,-32.9]]},{"id":"P-004","from":"N016","to":"N024","de":160,"q":16.9,"v":1.08,"l":128.2,"main":false,"pts":[[128.4,-32.9],[108.6,-29.6],[106.1,-42.5],[103.5,-43.8],[100.8,-42.5],[100.5,-37.7],[95.7,-33.4],[94.9,-28.5],[31.0,-14.5],[23.9,-14.8]]},{"id":"P-005","from":"N024","to":"N025","de":160,"q":15.59,"v":1.0,"l":13.7,"main":false,"pts":[[23.9,-14.8],[11.5,-15.2],[11.3,-16.4]]},{"id":"P-006","from":"N025","to":"N053","de":160,"q":12.76,"v":0.81,"l":21.6,"main":false,"pts":[[11.3,-16.4],[-9.2,-9.8]]},{"id":"P-007","from":"N025","to":"N028","de":160,"q":2.83,"v":0.18,"l":26.9,"main":false,"pts":[[11.3,-16.4],[6.9,-42.9]]},{"id":"P-008","from":"N053","to":"N046","de":160,"q":3.28,"v":0.21,"l":82.5,"main":false,"pts":[[-9.2,-9.8],[-8.4,-10.0],[-16.8,-55.6],[-15.8,-62.8],[-18.3,-76.2],[-21.2,-80.4],[-22.8,-89.2]]},{"id":"P-009","from":"N053","to":"N057","de":110,"q":9.47,"v":1.28,"l":47.0,"main":false,"pts":[[-9.2,-9.8],[-52.5,-0.1],[-55.0,-0.7]]},{"id":"P-010","from":"N028","to":"N032","de":90,"q":1.31,"v":0.27,"l":57.1,"main":false,"pts":[[6.9,-42.9],[4.2,-59.3],[1.2,-63.5],[-3.7,-98.3]]},{"id":"P-011","from":"N046","to":"N044","de":160,"q":3.28,"v":0.21,"l":12.5,"main":false,"pts":[[-22.8,-89.2],[-25.0,-101.4]]},{"id":"P-012","from":"N057","to":"N059","de":110,"q":7.95,"v":1.08,"l":25.2,"main":false,"pts":[[-55.0,-0.7],[-58.0,-1.4],[-79.8,2.5]]},{"id":"P-013","from":"N044","to":"N039","de":160,"q":1.58,"v":0.1,"l":57.8,"main":false,"pts":[[-25.0,-101.4],[-28.8,-122.9],[-29.7,-140.7],[-33.0,-146.2],[-35.0,-157.6]]},{"id":"P-014","from":"N059","to":"N088","de":90,"q":3.95,"v":0.8,"l":75.7,"main":false,"pts":[[-79.8,2.5],[-79.1,51.5],[-74.4,77.6]]},{"id":"P-015","from":"N059","to":"N065","de":90,"q":4.0,"v":0.81,"l":99.0,"main":false,"pts":[[-79.8,2.5],[-84.4,3.4],[-92.5,-45.2],[-95.5,-48.7],[-97.7,-60.3],[-97.7,-75.5],[-100.1,-88.4]]},{"id":"P-016","from":"N088","to":"N087","de":160,"q":2.68,"v":0.17,"l":18.0,"main":false,"pts":[[-74.4,77.6],[-71.9,91.2],[-72.4,95.2]]},{"id":"P-017","from":"N065","to":"N070","de":90,"q":2.3,"v":0.46,"l":78.6,"main":false,"pts":[[-100.1,-88.4],[-104.2,-110.3],[-107.2,-114.5],[-107.9,-131.6],[-114.0,-164.8]]},{"id":"P-018","from":"N087","to":"N084","de":160,"q":2.68,"v":0.17,"l":41.8,"main":false,"pts":[[-72.4,95.2],[-72.9,99.2],[-70.7,111.6],[-67.4,116.6],[-64.0,135.4]]},{"id":"P-019","from":"N084","to":"N081","de":160,"q":1.3,"v":0.08,"l":54.4,"main":false,"pts":[[-64.0,135.4],[-62.1,145.8],[-62.6,157.0],[-60.2,169.7],[-57.4,172.9],[-54.9,188.0]]}],"pipesNoHydrant":[{"id":"T-R01","from":"R-01","to":"N012","de":160,"q":17.15,"v":1.1,"l":172.9,"main":true,"pts":[[339.4,-60.8],[168.0,-39.4]]},{"id":"P-002","from":"N012","to":"N010","de":90,"q":0.26,"v":0.05,"l":23.1,"main":true,"pts":[[168.0,-39.4],[164.8,-62.2]]},{"id":"P-003","from":"N012","to":"N016","de":160,"q":16.9,"v":1.08,"l":40.2,"main":false,"pts":[[168.0,-39.4],[128.4,-32.9]]},{"id":"P-004","from":"N016","to":"N024","de":160,"q":16.9,"v":1.08,"l":128.2,"main":false,"pts":[[128.4,-32.9],[108.6,-29.6],[106.1,-42.5],[103.5,-43.8],[100.8,-42.5],[100.5,-37.7],[95.7,-33.4],[94.9,-28.5],[31.0,-14.5],[23.9,-14.8]]},{"id":"P-005","from":"N024","to":"N025","de":160,"q":15.59,"v":1.0,"l":13.7,"main":false,"pts":[[23.9,-14.8],[11.5,-15.2],[11.3,-16.4]]},{"id":"P-006","from":"N025","to":"N053","de":160,"q":12.76,"v":0.81,"l":21.6,"main":false,"pts":[[11.3,-16.4],[-9.2,-9.8]]},{"id":"P-007","from":"N025","to":"N028","de":90,"q":2.83,"v":0.57,"l":26.9,"main":false,"pts":[[11.3,-16.4],[6.9,-42.9]]},{"id":"P-008","from":"N053","to":"N046","de":90,"q":3.28,"v":0.66,"l":82.5,"main":false,"pts":[[-9.2,-9.8],[-8.4,-10.0],[-16.8,-55.6],[-15.8,-62.8],[-18.3,-76.2],[-21.2,-80.4],[-22.8,-89.2]]},{"id":"P-009","from":"N053","to":"N057","de":110,"q":9.47,"v":1.28,"l":47.0,"main":false,"pts":[[-9.2,-9.8],[-52.5,-0.1],[-55.0,-0.7]]},{"id":"P-010","from":"N028","to":"N032","de":90,"q":1.31,"v":0.27,"l":57.1,"main":false,"pts":[[6.9,-42.9],[4.2,-59.3],[1.2,-63.5],[-3.7,-98.3]]},{"id":"P-011","from":"N046","to":"N044","de":90,"q":3.28,"v":0.66,"l":12.5,"main":false,"pts":[[-22.8,-89.2],[-25.0,-101.4]]},{"id":"P-012","from":"N057","to":"N059","de":110,"q":7.95,"v":1.08,"l":25.2,"main":false,"pts":[[-55.0,-0.7],[-58.0,-1.4],[-79.8,2.5]]},{"id":"P-013","from":"N044","to":"N039","de":90,"q":1.58,"v":0.32,"l":57.8,"main":false,"pts":[[-25.0,-101.4],[-28.8,-122.9],[-29.7,-140.7],[-33.0,-146.2],[-35.0,-157.6]]},{"id":"P-014","from":"N059","to":"N088","de":90,"q":3.95,"v":0.8,"l":75.7,"main":false,"pts":[[-79.8,2.5],[-79.1,51.5],[-74.4,77.6]]},{"id":"P-015","from":"N059","to":"N065","de":90,"q":4.0,"v":0.81,"l":99.0,"main":false,"pts":[[-79.8,2.5],[-84.4,3.4],[-92.5,-45.2],[-95.5,-48.7],[-97.7,-60.3],[-97.7,-75.5],[-100.1,-88.4]]},{"id":"P-016","from":"N088","to":"N087","de":90,"q":2.68,"v":0.54,"l":18.0,"main":false,"pts":[[-74.4,77.6],[-71.9,91.2],[-72.4,95.2]]},{"id":"P-017","from":"N065","to":"N070","de":90,"q":2.3,"v":0.46,"l":78.6,"main":false,"pts":[[-100.1,-88.4],[-104.2,-110.3],[-107.2,-114.5],[-107.9,-131.6],[-114.0,-164.8]]},{"id":"P-018","from":"N087","to":"N084","de":90,"q":2.68,"v":0.54,"l":41.8,"main":false,"pts":[[-72.4,95.2],[-72.9,99.2],[-70.7,111.6],[-67.4,116.6],[-64.0,135.4]]},{"id":"P-019","from":"N084","to":"N081","de":90,"q":1.3,"v":0.26,"l":54.4,"main":false,"pts":[[-64.0,135.4],[-62.1,145.8],[-62.6,157.0],[-60.2,169.7],[-57.4,172.9],[-54.9,188.0]]}],"nodes":[{"id":"N084","type":"demande","hydrant":false,"p":41.14,"q":1.3713,"xy":[-64.0,135.4]},{"id":"N028","type":"demande","hydrant":false,"p":42.86,"q":1.5197,"xy":[6.9,-42.9]},{"id":"N070","type":"demande","hydrant":false,"p":40.44,"q":2.2981,"xy":[-114.0,-164.8]},{"id":"N010","type":"demande","hydrant":false,"p":43.71,"q":0.2575,"xy":[164.8,-62.2]},{"id":"N032","type":"demande","hydrant":false,"p":42.34,"q":1.315,"xy":[-3.7,-98.3]},{"id":"N024","type":"demande","hydrant":false,"p":42.7,"q":1.3068,"xy":[23.9,-14.8]},{"id":"N044","type":"demande","hydrant":false,"p":42.19,"q":1.7032,"xy":[-25.0,-101.4]},{"id":"N087","type":"poteau d'incendie","hydrant":true,"p":40.98,"q":0.0,"xy":[-72.4,95.2]},{"id":"N046","type":"poteau d'incendie","hydrant":true,"p":42.19,"q":0.0,"xy":[-22.8,-89.2]},{"id":"N065","type":"demande","hydrant":false,"p":40.61,"q":1.7032,"xy":[-100.1,-88.4]},{"id":"N016","type":"poteau d'incendie","hydrant":true,"p":44.2,"q":0.0,"xy":[128.4,-32.9]},{"id":"N059","type":"angle","hydrant":false,"p":41.26,"q":0.0,"xy":[-79.8,2.5]},{"id":"N053","type":"angle","hydrant":false,"p":42.2,"q":0.0,"xy":[-9.2,-9.8]},{"id":"N081","type":"demande","hydrant":true,"p":41.18,"q":1.3037,"xy":[-54.9,188.0]},{"id":"N012","type":"entrée","hydrant":false,"p":43.96,"q":0.0,"xy":[168.0,-39.4]},{"id":"N057","type":"demande","hydrant":false,"p":41.56,"q":1.5197,"xy":[-55.0,-0.7]},{"id":"N039","type":"demande","hydrant":true,"p":42.02,"q":1.5817,"xy":[-35.0,-157.6]},{"id":"N025","type":"poteau d'incendie","hydrant":true,"p":42.6,"q":0.0,"xy":[11.3,-16.4]},{"id":"N088","type":"demande","hydrant":false,"p":40.98,"q":1.2743,"xy":[-74.4,77.6]},{"id":"R-01","type":"raccordement","hydrant":false,"p":null,"q":0.0,"xy":[339.4,-60.8]}],"source":{"id":"R-01","xy":[339.4,-60.8],"dn":800,"head":47.0},"stats":{"length":1076,"hydrants":6,"pmin":40.4,"pmax":44.2,"qtot":17.2,"vmax":1.28,"blocks":12,"fire":100.0,"diamWith":{"90":334.0,"110":72.0,"160":670.0},"diamWithout":{"90":627.0,"110":72.0,"160":376.0},"residual":10.46}};
+</script>
+<script>(function () {
+  "use strict";
+  document.documentElement.classList.add("js");
+
+  var D = window.AQ_DATA;
+  var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var FINE = window.matchMedia("(pointer: fine)").matches;
+  var C = {
+    aqua: "92,211,228", amber: "239,180,93", text: "229,237,240", muted: "137,161,173",
+    zone: { HC: "#183650", PE: "#3a3120", PS: "#3a2a23", EV: "#123a30" },
+    zoneName: { HC: "Habitat collectif", PE: "Équipement", PS: "Service public", EV: "Espace vert" }
+  };
+  var WIDTH = { 90: 1.3, 110: 1.9, 160: 2.8 };
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function ease(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function fr(n, dec) { return n.toLocaleString("fr-FR", { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 }); }
+
+  /* ------------------------------------------------------------------ géométrie */
+  var B = (function () {
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    function add(p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    D.zones.forEach(function (z) { z.pts.forEach(add); });
+    add(D.source.xy);
+    return { x0: x0, x1: x1, y0: y0, y1: y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+  })();
+
+  D.zones.forEach(function (z) {
+    var sx = 0, sy = 0;
+    z.pts.forEach(function (p) { sx += p[0]; sy += p[1]; });
+    z.c = [sx / z.pts.length, sy / z.pts.length];
+  });
+
+  var NODE = {};
+  D.nodes.forEach(function (n) { NODE[n.id] = n; });
+  NODE[D.source.id] = { id: D.source.id, type: "raccordement", xy: D.source.xy, p: null, q: 0 };
+
+  // Prépare un jeu de conduites : longueurs cumulées et distance au point de raccordement,
+  // pour faire « couler » le tracé depuis R-01 comme l'eau.
+  function prep(pipes) {
+    pipes.forEach(function (p) {
+      var acc = [0], L = 0;
+      for (var i = 1; i < p.pts.length; i++) {
+        L += Math.hypot(p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]);
+        acc.push(L);
+      }
+      p.acc = acc; p.len = L;
+    });
+    var dist = {}; dist[D.source.id] = 0;
+    var todo = pipes.slice(), guard = 0, maxEnd = 1;
+    while (todo.length && guard++ < 500) {
+      var p = todo.shift();
+      if (dist[p.from] === undefined) { todo.push(p); continue; }
+      p.start = dist[p.from]; p.end = p.start + p.len;
+      dist[p.to] = p.end; maxEnd = Math.max(maxEnd, p.end);
+    }
+    pipes.forEach(function (p) { if (p.start === undefined) { p.start = 0; p.end = p.len; } });
+    pipes.maxEnd = maxEnd;
+    return pipes;
+  }
+  var SETS = { with: prep(D.pipes), without: prep(D.pipesNoHydrant) };
+
+  function pointAt(p, d) {
+    for (var i = 1; i < p.pts.length; i++) {
+      if (p.acc[i] >= d) {
+        var k = (d - p.acc[i - 1]) / ((p.acc[i] - p.acc[i - 1]) || 1);
+        return [p.pts[i - 1][0] + (p.pts[i][0] - p.pts[i - 1][0]) * k, p.pts[i - 1][1] + (p.pts[i][1] - p.pts[i - 1][1]) * k];
+      }
+    }
+    return p.pts[p.pts.length - 1];
+  }
+
+  /* ------------------------------------------------------------------ vue réseau */
+  function NetView(canvas, opt) {
+    this.c = canvas; this.x = canvas.getContext("2d");
+    this.o = Object.assign({ align: 0.5, alignY: 0.5, pad: 0.08, zoom: 1, grid: false, set: "with" }, opt);
+    this.v = Object.assign({ zones: 0, fill: 0, zlabels: 0, grow: 0, flow: 0, nodes: 0, nlabels: 0, plabels: 0, source: 0 }, opt.start || {});
+    this.t = Object.assign({}, this.v);
+    this.labelKind = "q"; this.hover = null; this.par = [0, 0]; this.parT = [0, 0];
+    this.visible = true; this.time = 0;
+    this.resize();
+  }
+  NetView.prototype.resize = function () {
+    var r = this.c.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.w = Math.max(1, r.width); this.h = Math.max(1, r.height);
+    this.c.width = Math.round(this.w * dpr); this.c.height = Math.round(this.h * dpr);
+    this.x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var o = this.o, avW = this.w * (o.fitW || 1) * (1 - 2 * o.pad), avH = this.h * (1 - 2 * o.pad);
+    this.s = Math.min(avW / B.w, avH / B.h) * o.zoom;
+    this.ox = this.w * o.align; this.oy = this.h * o.alignY;
+    this.k = clamp(this.s, 0.75, 1.7);
+  };
+  NetView.prototype.P = function (p) {
+    return [this.ox + (p[0] - B.cx) * this.s + this.par[0], this.oy + (p[1] - B.cy) * this.s + this.par[1]];
+  };
+  NetView.prototype.set = function (targets, instant) {
+    Object.assign(this.t, targets);
+    if (instant || REDUCED) Object.assign(this.v, targets);
+  };
+  NetView.prototype.step = function (dt) {
+    var f = 1 - Math.pow(0.0025, dt), v = this.v, t = this.t;
+    for (var key in t) v[key] += (t[key] - v[key]) * (key === "grow" ? Math.min(1, f * 0.55) : f);
+    this.par[0] += (this.parT[0] - this.par[0]) * f; this.par[1] += (this.parT[1] - this.par[1]) * f;
+    this.time += dt;
+  };
+  NetView.prototype.draw = function () {
+    var x = this.x, v = this.v, self = this, pipes = SETS[this.o.set];
+    x.clearRect(0, 0, this.w, this.h);
+
+    if (this.o.grid) {
+      x.strokeStyle = "rgba(" + C.aqua + ",0.045)"; x.lineWidth = 1;
+      var g = 50 * this.k, gx = (this.ox + this.par[0] * 0.5) % g, gy = (this.oy + this.par[1] * 0.5) % g;
+      x.beginPath();
+      for (var i = gx; i < this.w; i += g) { x.moveTo(i, 0); x.lineTo(i, this.h); }
+      for (var j = gy; j < this.h; j += g) { x.moveTo(0, j); x.lineTo(this.w, j); }
+      x.stroke();
+    }
+
+    // zones du plan d'aménagement
+    if (v.zones > 0.01) {
+      D.zones.forEach(function (z) {
+        x.beginPath();
+        z.pts.forEach(function (p, i) { var q = self.P(p); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); });
+        x.closePath();
+        if (v.fill > 0.01) { x.globalAlpha = v.fill * v.zones; x.fillStyle = C.zone[z.code] || "#1a2a36"; x.fill(); }
+        x.globalAlpha = 1;
+        x.strokeStyle = "rgba(" + C.aqua + "," + (0.24 * v.zones) + ")"; x.lineWidth = 1; x.stroke();
+      });
+      if (v.zlabels > 0.02) {
+        x.font = "500 " + Math.round(9 + this.k * 1.5) + "px 'IBM Plex Mono', monospace";
+        x.textAlign = "center"; x.textBaseline = "middle";
+        D.zones.forEach(function (z) {
+          if ((z.s || 0) < 2500) return;
+          var q = self.P(z.c);
+          x.fillStyle = "rgba(" + C.text + "," + (0.55 * v.zlabels) + ")";
+          x.fillText(z.code, q[0], q[1] - 6);
+          if (v.fill > 0.5) { x.fillStyle = "rgba(" + C.muted + "," + (0.8 * v.zlabels * v.fill) + ")"; x.fillText(fr(z.s) + " m²", q[0], q[1] + 8); }
+        });
+      }
+    }
+
+    // conduites, révélées depuis le raccordement
+    var front = v.grow * (pipes.maxEnd + 30);
+    if (v.grow > 0.002) {
+      x.lineCap = "round"; x.lineJoin = "round";
+      pipes.forEach(function (p) {
+        var shown = clamp(front - p.start, 0, p.len);
+        if (shown <= 0) return;
+        var hov = self.hover && self.hover.kind === "pipe" && self.hover.ref === p;
+        var w = (WIDTH[p.de] || 1.6) * self.k * (hov ? 1.8 : 1);
+        x.beginPath();
+        var a = self.P(p.pts[0]); x.moveTo(a[0], a[1]);
+        for (var i = 1; i < p.pts.length; i++) {
+          if (p.acc[i] <= shown) { var b = self.P(p.pts[i]); x.lineTo(b[0], b[1]); }
+          else { var e = self.P(pointAt(p, shown)); x.lineTo(e[0], e[1]); break; }
+        }
+        x.strokeStyle = "rgba(" + C.aqua + "," + (hov ? 0.3 : 0.12) + ")"; x.lineWidth = w + 6 * self.k; x.stroke();
+        x.strokeStyle = "rgba(" + C.aqua + "," + (p.de >= 160 ? 0.95 : p.de >= 110 ? 0.78 : 0.62) + ")"; x.lineWidth = w; x.stroke();
+        if (shown < p.len) {
+          var tip = self.P(pointAt(p, shown));
+          x.fillStyle = "rgba(" + C.text + ",0.95)"; x.beginPath(); x.arc(tip[0], tip[1], 2.2 * self.k, 0, 6.283); x.fill();
+        }
+      });
+
+      // particules d'eau : vitesse proportionnelle à la vitesse de pointe calculée
+      if (v.flow > 0.02 && !REDUCED) {
+        x.globalCompositeOperation = "lighter";
+        var T = this.time;
+        pipes.forEach(function (p) {
+          var shown = clamp(front - p.start, 0, p.len);
+          if (shown < 4) return;
+          var n = Math.max(1, Math.round(p.len / 34)), sp = (p.v || 0.5) * 30, r = (p.de >= 160 ? 1.9 : 1.4) * self.k;
+          for (var i = 0; i < n; i++) {
+            var d = ((i / n) * p.len + T * sp) % p.len;
+            if (d > shown) continue;
+            var q = self.P(pointAt(p, d));
+            x.fillStyle = "rgba(" + C.text + "," + (0.85 * v.flow) + ")";
+            x.beginPath(); x.arc(q[0], q[1], r, 0, 6.283); x.fill();
+          }
+        });
+        x.globalCompositeOperation = "source-over";
+      }
+
+      if (v.plabels > 0.02) {
+        x.font = "500 " + Math.round(9 + this.k) + "px 'IBM Plex Mono', monospace"; x.textAlign = "center"; x.textBaseline = "middle";
+        pipes.forEach(function (p) {
+          if (p.len < 60) return;
+          var m = self.P(pointAt(p, p.len / 2)), txt = "DE " + p.de, tw = x.measureText(txt).width + 8;
+          x.fillStyle = "rgba(5,15,23," + (0.85 * v.plabels) + ")"; x.fillRect(m[0] - tw / 2, m[1] - 8, tw, 16);
+          x.fillStyle = "rgba(" + C.aqua + "," + v.plabels + ")"; x.fillText(txt, m[0], m[1]);
+        });
+      }
+    }
+
+    // nœuds : demande (débit), poteaux d'incendie, raccordement
+    if (v.nodes > 0.02) {
+      D.nodes.forEach(function (n) {
+        var q = self.P(n.xy), hov = self.hover && self.hover.kind === "node" && self.hover.ref === n;
+        var a = v.nodes;
+        if (n.hydrant) {
+          x.strokeStyle = "rgba(" + C.amber + "," + a + ")"; x.lineWidth = 1.6;
+          x.beginPath(); x.arc(q[0], q[1], (hov ? 7 : 4.5) * self.k, 0, 6.283); x.stroke();
+        }
+        if (n.q > 0) {
+          var r = (1.6 + Math.sqrt(n.q) * 1.9) * self.k * (hov ? 1.5 : 1);
+          x.fillStyle = "rgba(" + C.amber + "," + (0.18 * a) + ")"; x.beginPath(); x.arc(q[0], q[1], r * 2.2, 0, 6.283); x.fill();
+          x.fillStyle = "rgba(" + C.amber + "," + (0.95 * a) + ")"; x.beginPath(); x.arc(q[0], q[1], r * 0.6, 0, 6.283); x.fill();
+        } else if (!n.hydrant) {
+          x.fillStyle = "rgba(" + C.text + "," + (0.7 * a) + ")"; x.beginPath(); x.arc(q[0], q[1], 1.6 * self.k, 0, 6.283); x.fill();
+        }
+        if (v.nlabels > 0.02) {
+          var txt = self.labelKind === "p" ? (n.p ? fr(n.p, 1) + " m" : "") : (n.q > 0 ? fr(n.q, 2) + " L/s" : "");
+          if (txt) {
+            x.font = "500 " + Math.round(9 + self.k) + "px 'IBM Plex Mono', monospace"; x.textAlign = "left"; x.textBaseline = "middle";
+            x.fillStyle = "rgba(" + C.text + "," + (0.85 * v.nlabels) + ")"; x.fillText(txt, q[0] + 8 * self.k, q[1] - 6 * self.k);
+          }
+        }
+      });
+    }
+
+    if (v.source > 0.02) {
+      var s = this.P(D.source.xy), ph = (this.time * 0.6) % 1;
+      x.strokeStyle = "rgba(" + C.aqua + "," + (v.source * (1 - ph)) + ")"; x.lineWidth = 1.2;
+      x.beginPath(); x.arc(s[0], s[1], (6 + ph * 22) * this.k, 0, 6.283); x.stroke();
+      x.fillStyle = "rgba(" + C.aqua + "," + v.source + ")"; x.beginPath(); x.arc(s[0], s[1], 4.5 * this.k, 0, 6.283); x.fill();
+      if (this.o.sourceLabel) {
+        x.font = "500 " + Math.round(10 + this.k) + "px 'IBM Plex Mono', monospace"; x.textBaseline = "middle";
+        x.fillStyle = "rgba(" + C.text + "," + (0.8 * v.source) + ")";
+        var lbl = "R-01 · fonte Ø" + D.source.dn + " · charge " + fr(D.source.head) + " m";
+        var right = s[0] + 14 * this.k + x.measureText(lbl).width < this.w - 12;
+        x.textAlign = right ? "left" : "right";
+        x.fillText(lbl, right ? s[0] + 14 * this.k : s[0] - 14 * this.k, s[1] - 18 * this.k);
+      }
+    }
+  };
+  NetView.prototype.pick = function (mx, my) {
+    var best = null, bd = 14, self = this;
+    D.nodes.forEach(function (n) {
+      var q = self.P(n.xy), d = Math.hypot(q[0] - mx, q[1] - my);
+      if (d < bd) { bd = d; best = { kind: "node", ref: n }; }
+    });
+    if (best) return best;
+    bd = 10;
+    SETS[this.o.set].forEach(function (p) {
+      for (var i = 1; i < p.pts.length; i++) {
+        var a = self.P(p.pts[i - 1]), b = self.P(p.pts[i]);
+        var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
+        var t = clamp(((mx - a[0]) * dx + (my - a[1]) * dy) / l2, 0, 1);
+        var d = Math.hypot(mx - (a[0] + t * dx), my - (a[1] + t * dy));
+        if (d < bd) { bd = d; best = { kind: "pipe", ref: p }; }
+      }
+    });
+    return best;
+  };
+
+  /* ------------------------------------------------------------------ boucle */
+  var views = [];
+  function watch(view) {
+    views.push(view);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) { view.visible = es[0].isIntersecting; }, { rootMargin: "100px" }).observe(view.c);
+    }
+    return view;
+  }
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!document.hidden) views.forEach(function (v) { if (v.visible) { if (v.tick) v.tick(dt); v.step(dt); v.draw(); } });
+    requestAnimationFrame(frame);
+  }
+
+  // Hero : le réseau réel se construit depuis le raccordement
+  var heroCanvas = document.getElementById("heroCanvas");
+  var hero = watch(new NetView(heroCanvas, { align: 0.66, alignY: 0.52, pad: 0.07, fitW: 0.62, grid: true, sourceLabel: true }));
+  var heroT0 = performance.now();
+  hero.tick = function () {
+    var c = (performance.now() - heroT0) / 1000;
+    this.set({ zones: ease(c / 1.4), fill: 0.55 * ease((c - 0.6) / 1.4), source: ease((c - 0.8) / 0.6),
+      grow: ease((c - 1.0) / 3.2), flow: ease((c - 2.6) / 1.6), nodes: ease((c - 3.4) / 1) });
+  };
+  if (REDUCED) hero.set({ zones: 1, fill: 0.55, source: 1, grow: 1, nodes: 1 }, true), hero.tick = null;
+  function heroLayout() {
+    var narrow = window.innerWidth < 860;
+    Object.assign(hero.o, narrow ? { align: 0.55, alignY: 0.3, fitW: 1, pad: 0.04, zoom: 0.8 } : { align: 0.73, alignY: 0.52, fitW: 0.5, pad: 0.05, zoom: 1.08 });
+    hero.resize();
+  }
+  heroLayout();
+  if (FINE) {
+    heroCanvas.parentElement.addEventListener("pointermove", function (e) {
+      var r = heroCanvas.getBoundingClientRect();
+      hero.parT = [((e.clientX - r.left) / r.width - 0.5) * -18, ((e.clientY - r.top) / r.height - 0.5) * -14];
+    });
+  }
+
+  // Méthode : un état du dessin par étape
+  var STATES = [
+    { v: { zones: 1, fill: 0, zlabels: 1, grow: 0, flow: 0, nodes: 0, nlabels: 0, plabels: 0, source: 0 }, label: "01 · Lecture du plan", hint: "Zones du plan d'aménagement, calées sur le terrain" },
+    { v: { zones: 1, fill: 1, zlabels: 1, grow: 0, flow: 0, nodes: 0, nlabels: 0, plabels: 0, source: 0 }, label: "02 · Audit foncier", hint: "Vocation et surface de chaque zone" },
+    { v: { zones: 0.7, fill: 0.5, zlabels: 0, grow: 0, flow: 0, nodes: 1, nlabels: 1, plabels: 0, source: 1 }, kind: "q", label: "03 · Besoins en eau", hint: "Débit de pointe par point de desserte" },
+    { v: { zones: 0.55, fill: 0.35, zlabels: 0, grow: 1, flow: 1, nodes: 0.8, nlabels: 0, plabels: 0, source: 1 }, label: "04 · Tracé et dimensionnement", hint: "Réseau sous voirie, diamètres PEHD vérifiés par EPANET" },
+    { v: { zones: 0.45, fill: 0.25, zlabels: 0, grow: 1, flow: 0.5, nodes: 1, nlabels: 1, plabels: 1, source: 1 }, kind: "p", label: "05 · Livrables", hint: "Diamètres et pressions de pointe (m)" }
+  ];
+  var stage = watch(new NetView(document.getElementById("stageCanvas"), { pad: 0.1, alignY: 0.46, zoom: 0.94 }));
+  stage.set(STATES[0].v, true);
+  var stageLabel = document.getElementById("stageLabel"), stageHint = document.getElementById("stageHint");
+  function setStage(i) {
+    var s = STATES[i];
+    if (s.v.grow > 0 && stage.v.grow < 0.05) stage.v.grow = 0;
+    if (s.kind) stage.labelKind = s.kind;
+    stage.set(s.v);
+    stageLabel.textContent = s.label; stageHint.textContent = s.hint;
+    document.querySelectorAll(".step").forEach(function (el) { el.classList.toggle("is-active", +el.dataset.state === i); });
+  }
+  if ("IntersectionObserver" in window) {
+    var so = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) setStage(+e.target.dataset.state); });
+    }, { rootMargin: "-48% 0px -48% 0px" });
+    document.querySelectorAll(".step").forEach(function (el) { so.observe(el); });
+  }
+
+  // Démo interactive
+  var demoCanvas = document.getElementById("demoCanvas"), tip = document.getElementById("tip");
+  var demo = watch(new NetView(demoCanvas, { pad: 0.06, alignY: 0.5, grid: true, sourceLabel: true }));
+  demo.set({ zones: 0.8, fill: 0.45, zlabels: 0, grow: 0, flow: 1, nodes: 1, source: 1 }, true);
+  demo.labelKind = "p";
+  var demoStarted = false;
+  if ("IntersectionObserver" in window && !REDUCED) {
+    new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting && !demoStarted) { demoStarted = true; demo.v.grow = 0; demo.set({ grow: 1 }); }
+    }, { threshold: 0.3 }).observe(demoCanvas);
+  } else demo.set({ grow: 1 }, true);
+  function row(k, v) { return "<div><span>" + k + "</span><b>" + v + "</b></div>"; }
+  demoCanvas.addEventListener("pointermove", function (e) {
+    var r = demoCanvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    var h = demo.pick(mx, my);
+    demo.hover = h;
+    if (!h) { tip.hidden = true; return; }
+    var html;
+    if (h.kind === "pipe") {
+      var p = h.ref;
+      html = "<strong>Conduite " + p.id + "</strong>" + row("Diamètre", "PEHD DE " + p.de) + row("Longueur", fr(p.l, 1) + " m") +
+        row("Débit de pointe", fr(p.q, 2) + " L/s") + (p.v != null ? row("Vitesse", fr(p.v, 2) + " m/s") : "") + row("De → à", p.from + " → " + p.to);
+    } else {
+      var n = h.ref;
+      html = "<strong>Nœud " + n.id + "</strong>" + row("Type", n.hydrant && !(n.q > 0) ? "poteau d'incendie" : n.type) +
+        (n.q > 0 ? row("Demande de pointe", fr(n.q, 2) + " L/s") : "") + (n.p ? row("Pression de pointe", fr(n.p, 1) + " m") : "") +
+        (n.hydrant ? row("Défense incendie", "oui") : "");
+    }
+    tip.innerHTML = html; tip.hidden = false;
+    var tx = mx + 16, ty = my + 16, tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (tx + tw > r.width - 8) tx = mx - tw - 16;
+    if (ty + th > r.height - 8) ty = my - th - 16;
+    tip.style.left = Math.max(8, tx) + "px"; tip.style.top = (Math.max(8, ty) + demoCanvas.offsetTop) + "px";
+  });
+  demoCanvas.addEventListener("pointerleave", function () { demo.hover = null; tip.hidden = true; });
+  var bWith = document.getElementById("withHydrants"), bWithout = document.getElementById("withoutHydrants"), note = document.getElementById("diamNote");
+  function diamText(m) { return "DE 160 sur " + fr(m["160"] || 0) + " m, DE 110 sur " + fr(m["110"] || 0) + " m, DE 90 sur " + fr(m["90"] || 0) + " m."; }
+  function variant(w) {
+    demo.o.set = w ? "with" : "without";
+    bWith.classList.toggle("is-on", w); bWithout.classList.toggle("is-on", !w);
+    bWith.setAttribute("aria-pressed", w); bWithout.setAttribute("aria-pressed", !w);
+    note.textContent = diamText(w ? D.stats.diamWith : D.stats.diamWithout) + (w ? " Pression résiduelle minimale en incendie : " + fr(D.stats.residual, 1) + " m." : "");
+    if (!REDUCED) { demo.v.grow = 0; demo.set({ grow: 1 }); }
+    demo.hover = null; tip.hidden = true;
+  }
+  bWith.addEventListener("click", function () { variant(true); });
+  bWithout.addEventListener("click", function () { variant(false); });
+  note.textContent = diamText(D.stats.diamWith) + " Pression résiduelle minimale en incendie : " + fr(D.stats.residual, 1) + " m.";
+
+  // Fond du programme pilote
+  var pilot = watch(new NetView(document.getElementById("pilotCanvas"), { align: 0.25, alignY: 0.55, pad: 0, zoom: 1.6 }));
+  pilot.set({ zones: 0.35, fill: 0, grow: 1, flow: 0.7, nodes: 0.35, source: 0.6 }, true);
+
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { heroLayout(); views.forEach(function (v) { if (v !== hero) v.resize(); }); }, 120);
+  });
+  requestAnimationFrame(frame);
+
+  /* ------------------------------------------------------------------ extrait EPANET */
+  var INP = [
+    ";Réseau AEP · Quartier d'affaires, Berges du Lac · avec poteaux d'incendie",
+    "[JUNCTIONS]", ";ID   Elev   Demand",
+    " N084  0.98   1.3713", " N028  1.21   1.5197", " N070  1.20   2.2981", " N032  1.66   1.3150", " N024  1.47   1.3068", " N044  1.74   1.7032",
+    "", "[RESERVOIRS]", ";ID   Head", " R-01  47.00",
+    "", "[PIPES]", ";ID     Node1  Node2  Length  Diameter  Roughness",
+    " T-R01  R-01   N012   172.86  141.2     140", " P-002  N012   N010    23.10   79.4     140", " P-003  N012   N016    40.21  141.2     140",
+    " P-004  N016   N024   128.18  141.2     140", " P-005  N024   N025    13.67  141.2     140", " P-006  N025   N053    21.55  141.2     140",
+    "", "[OPTIONS]", " Units  LPS", " Headloss  H-W"
+  ];
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function hl(line) {
+    if (/^\[/.test(line)) return '<span class="sec">' + esc(line) + "</span>";
+    if (/^;/.test(line)) return '<span class="cm">' + esc(line) + "</span>";
+    return esc(line).replace(/^(\s)(\S+)/, '$1<span class="id">$2</span>');
+  }
+  var pre = document.getElementById("inpCode");
+  var full = INP.map(hl).join("\n");
+  pre.innerHTML = full;
+  if (!REDUCED && "IntersectionObserver" in window && pre.getBoundingClientRect().top > window.innerHeight) {
+    var typed = false;
+    new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting || typed) return;
+      typed = true;
+      var i = 0;
+      (function next() {
+        i++;
+        pre.innerHTML = INP.slice(0, i).map(hl).join("\n") + (i < INP.length ? ' <span class="caret"></span>' : "");
+        if (i < INP.length) setTimeout(next, INP[i - 1] === "" ? 160 : 55);
+        else pre.innerHTML = full + ' <span class="caret"></span>';
+      })();
+    }, { threshold: 0.4 }).observe(pre);
+  }
+
+  /* ------------------------------------------------------------------ apparitions et compteurs */
+  function count(el) {
+    var target = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = 1400;
+    (function tick(now) {
+      var k = ease((now - t0) / dur);
+      el.textContent = fr(target * k, dec);
+      if (k < 1) requestAnimationFrame(tick); else el.textContent = fr(target, dec);
+    })(t0);
+  }
+  if ("IntersectionObserver" in window && !REDUCED) {
+    var vh = window.innerHeight;
+    var ro = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.remove("pre");
+        e.target.querySelectorAll && e.target.querySelectorAll(".num[data-count]").forEach(count);
+        ro.unobserve(e.target);
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll(".reveal").forEach(function (el) {
+      var sib = Array.prototype.indexOf.call(el.parentElement.children, el);
+      el.style.setProperty("--rd", Math.min(sib, 5) * 0.08 + "s");
+      if (el.getBoundingClientRect().top > vh) { el.classList.add("pre"); ro.observe(el); }
+    });
+    var co = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { count(e.target); co.unobserve(e.target); } });
+    }, { threshold: 0.6 });
+    document.querySelectorAll(".kpi .num[data-count], .cartouche .num[data-count]").forEach(function (el) { co.observe(el); });
+  }
+
+  /* ------------------------------------------------------------------ micro-interactions */
+  if (FINE && !REDUCED) {
+    document.querySelectorAll(".magnetic").forEach(function (b) {
+      b.addEventListener("pointermove", function (e) {
+        var r = b.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+        b.style.setProperty("--mx", (dx - r.width / 2) * 0.22 + "px"); b.style.setProperty("--my", (dy - r.height / 2) * 0.3 + "px");
+        b.style.setProperty("--px", dx + "px"); b.style.setProperty("--py", dy + "px");
+      });
+      b.addEventListener("pointerleave", function () { b.style.setProperty("--mx", "0px"); b.style.setProperty("--my", "0px"); });
+    });
+    document.querySelectorAll(".tilt").forEach(function (el) {
+      el.addEventListener("pointermove", function (e) {
+        var r = el.getBoundingClientRect();
+        el.style.setProperty("--ry", ((e.clientX - r.left) / r.width - 0.5) * 7 + "deg");
+        el.style.setProperty("--rx", ((e.clientY - r.top) / r.height - 0.5) * -7 + "deg");
+      });
+      el.addEventListener("pointerleave", function () { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); });
+    });
+  }
+
+  /* ------------------------------------------------------------------ navigation */
+  var nav = document.getElementById("nav"), links = document.getElementById("navlinks"), toggle = document.getElementById("navtoggle");
+  function onScroll() { nav.classList.toggle("is-scrolled", window.scrollY > 24); }
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  toggle.addEventListener("click", function () {
+    var open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", open); links.classList.toggle("is-open", open);
+  });
+  links.addEventListener("click", function (e) {
+    if (e.target.closest("a")) { toggle.setAttribute("aria-expanded", "false"); links.classList.remove("is-open"); }
+  });
+  if ("IntersectionObserver" in window) {
+    var navA = {};
+    links.querySelectorAll("a:not(.btn)").forEach(function (a) { navA[a.getAttribute("href").slice(1)] = a; });
+    var no = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && navA[e.target.id]) {
+          Object.keys(navA).forEach(function (k) { navA[k].classList.toggle("is-current", k === e.target.id); });
+        }
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    Object.keys(navA).forEach(function (id) { var s = document.getElementById(id); if (s) no.observe(s); });
+  }
+
+  /* ------------------------------------------------------------------ formulaire pilote */
+  var form = document.getElementById("pilotForm"), done = document.getElementById("formDone"), out = document.getElementById("formText"),
+    err = document.getElementById("formErr"), copyBtn = document.getElementById("copyBtn"), copied = document.getElementById("copied");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = form.elements, nom = f.nom.value.trim(), org = f.org.value.trim();
+    if (!nom || !org) { err.hidden = false; (nom ? f.org : f.nom).focus(); return; }
+    err.hidden = true;
+    out.textContent = "Objet : Programme pilote QANAT AI 2027\n\nNom : " + nom + "\nOrganisation : " + org + "\nProfil : " + f.type.value +
+      (f.projet.value.trim() ? "\nProjet : " + f.projet.value.trim() : "");
+    done.hidden = false; copied.hidden = true;
+  });
+  copyBtn.addEventListener("click", function () {
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(out); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(out.textContent).then(function () { copied.hidden = false; }, function () { selectIt(); });
+    } catch (x) { selectIt(); }
+  });
+})();
+</script>
